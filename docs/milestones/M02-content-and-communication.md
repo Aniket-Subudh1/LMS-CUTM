@@ -89,7 +89,7 @@ Actions (`app/(app)/courses/[offeringId]/content/actions.ts`, teach):
 
 - Content page: modules in order with lessons; teach sees all with publish state; learn sees published lessons with progress % and a completed badge.
 - Lesson page: video → `VideoPlayer` (`src` = `/api/files/<key>`, `preload="metadata"`); document → "Open document" link + "Mark as complete"; link → external link + "Mark as complete".
-- `VideoPlayer` (client): native `<video controls>`; tracks played intervals from `timeupdate` (a new interval starts after a seek); every 30 s and on `pagehide` sends `navigator.sendBeacon('/api/beacon', JSON.stringify({ kind: 'video', lessonId, ranges }))` with ranges since the last beacon.
+- `VideoPlayer` (client): native `<video controls>` (own controls over `<video>` since 5 Nov 2026, 08 §5.2); tracks played intervals from `timeupdate` (a new interval starts after a seek); every 30 s and on `pagehide` sends `navigator.sendBeacon('/api/beacon', JSON.stringify({ kind: 'video', lessonId, ranges }))` with ranges since the last beacon.
 - `/api/beacon` (video branch): session → lesson published and `offeringAccess = learn` → rate-limit → read progress → `mergeRanges` (07 §8) → anti-inflation (07 §9) → `updateOne({ _id, updatedAt: previous }, …)` (optimistic concurrency; on no match re-read and retry once) → set `completedAt` the first time `progressPct ≥ lessons.completePct` → `$inc engagementDaily { videoSec: newSec, lessonsCompleted: 1 if newly completed }` keyed by `istDayKey(now)` → `204`.
 - `ranges.ts`: `mergeRanges` and `acceptVideoBeacon` with every vector from 07 §8–§9.
 
