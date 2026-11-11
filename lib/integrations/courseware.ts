@@ -19,7 +19,7 @@ async function get(path: string): Promise<string | null> {
   try {
     response = await fetch(coursewareUrl(path), {
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { 'user-agent': `CUTM-LMS catalogue importer (${env().APP_URL})` },
+      headers: { 'user-agent': `Devsomeware-LMS catalogue importer (${env().APP_URL})` },
     });
   } catch (error) {
     throw new AppError('INTEGRATION', `Courseware did not answer for ${path}: ${String(error)}`);

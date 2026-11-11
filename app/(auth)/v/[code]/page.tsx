@@ -5,6 +5,7 @@ import { SealCheckIcon, WarningCircleIcon } from '@phosphor-icons/react/ssr';
 import { getCertificate } from '@/lib/data/results';
 import { formatDate, formatPct, ordinal } from '@/lib/format';
 import { certificateCode } from '@/lib/schemas/assessment';
+import { BRAND } from '@/lib/schemas/common';
 
 export const metadata: Metadata = { title: 'Certificate check' };
 
@@ -42,7 +43,7 @@ async function Check({ params }: { params: PageProps<'/v/[code]'>['params'] }) {
     <div className="grid gap-6">
       {found.valid ? (
         <span className="bg-success/10 text-success inline-flex w-fit items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium">
-          <SealCheckIcon className="size-3.5" /> Issued by Centurion LMS
+          <SealCheckIcon className="size-3.5" /> Issued by {BRAND.product}
         </span>
       ) : (
         <span className="bg-destructive/10 text-destructive inline-flex w-fit items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium">

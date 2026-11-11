@@ -18,7 +18,7 @@ const KINDS = {
     split: /[\s,;]+/,
     normal: (v: string) => v.replace(/^@/, '').toLowerCase(),
     ok: (v: string) => /^[a-z\d-]+(\.[a-z\d-]+)+$/.test(v),
-    not: ['is not a domain like cutm.ac.in', 'are not domains like cutm.ac.in'],
+    not: ['is not a domain like example.edu', 'are not domains like example.edu'],
   },
   word: { split: /[\s,;]+/, normal: (v: string) => v, ok: () => true, not: ['', ''] },
   phrase: { split: /[\n,;]+/, normal: (v: string) => v.toLowerCase(), ok: () => true, not: ['', ''] },

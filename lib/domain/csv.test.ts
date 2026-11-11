@@ -198,7 +198,7 @@ describe('parseCourseListCsv', () => {
       { row: 2, message: 'T+P+Pj "2+1" must be three numbers, such as 3+0+1.' },
       { row: 4, message: 'CUTM1003 has a different title in row 3.' },
       { row: 5, message: 'CUTM1003 is already listed under BTech in row 3.' },
-      { row: 6, message: 'Course code is required, such as CUTM1535.' },
+      { row: 6, message: 'Course code is required, such as CSE2101.' },
     ]);
   });
 

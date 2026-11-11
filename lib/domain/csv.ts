@@ -170,7 +170,7 @@ export function parseCourseListCsv(text: string): CsvResult<CourseListRow> {
     const code = normalizeCode(rest.code);
     const split = parseCredits(tpp);
     const problems: string[] = [];
-    if (!/^[A-Z0-9]{2,20}$/.test(code)) problems.push('Course code must be letters and digits, such as CUTM1535.');
+    if (!/^[A-Z0-9]{2,20}$/.test(code)) problems.push('Course code must be letters and digits, such as CSE2101.');
     if (!split || split.twoPart) problems.push(`T+P+Pj "${tpp}" must be three numbers, such as 3+0+1.`);
     else if (creditTotal(split.credits) !== total) {
       problems.push(`Credits ${total} do not match T+P+Pj ${formatCredits(split.credits)}.`);

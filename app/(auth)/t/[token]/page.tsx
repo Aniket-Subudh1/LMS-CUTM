@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { getLinkLanding, type LandingState, type LinkLanding } from '@/lib/data/test-links';
 import { formatDateTime, formatDuration, MODE_LABEL } from '@/lib/format';
 import { linkToken } from '@/lib/schemas/tests';
+import { BRAND } from '@/lib/schemas/common';
 
 export const metadata: Metadata = { title: 'Test' };
 
@@ -63,7 +64,8 @@ async function Landing({
           ) : (
             <PageIcon name="users" className="size-3.5" />
           )}
-          {landing.audience === 'guests' ? 'Open to registered guests' : 'For CUTM LMS users'} · {MODE_LABEL[test.mode]}
+          {landing.audience === 'guests' ? 'Open to registered guests' : `For ${BRAND.product} users`} ·{' '}
+          {MODE_LABEL[test.mode]}
         </span>
         <h1 className="font-display text-3xl leading-tight text-balance">{test.title}</h1>
         <p className="text-muted-foreground text-sm">{test.by}</p>
@@ -117,7 +119,7 @@ async function Landing({
           <Register landing={landing} />
           <details className="ring-foreground/10 rounded-lg px-4 py-3 text-sm ring-1 [&[open]>summary]:mb-5">
             <summary className="text-muted-foreground cursor-pointer font-medium">
-              Have a CUTM LMS account? Sign in with your password
+              Have a {BRAND.product} account? Sign in with your password
             </summary>
             <SignIn landing={landing} askCode />
           </details>
@@ -176,7 +178,7 @@ function SignIn({ landing, askCode }: { landing: LinkLanding; askCode: boolean }
           name="email"
           type="email"
           autoComplete="username"
-          placeholder="name@cutm.ac.in"
+          placeholder="name@example.com"
           required
           className={INPUT}
         />

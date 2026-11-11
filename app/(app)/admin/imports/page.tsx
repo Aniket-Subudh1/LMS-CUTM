@@ -27,7 +27,7 @@ const COLUMNS = [
   ['stream', 'Optional', ''],
   ['basket', 'Optional: the basket it sits in', 'Basket I'],
   ['type', 'Optional: Core, Domain, Skill…', 'Core'],
-  ['code', 'The course code', 'CUTM1535'],
+  ['code', 'The course code', 'CSE2101'],
   ['title', 'The course title', 'Advanced complex analysis'],
   ['credits', 'Total credits', '4'],
   ['tpp', 'Theory + practice + project', '3+0+1'],
@@ -55,13 +55,13 @@ async function Imports({ searchParams }: { searchParams: PageProps<'/admin/impor
       <PageHeader
         icon={<PageIcon name="imports" />}
         title="Imports"
-        description="Load CUTM's courses into the catalogue: first the course list, then each course's content from courseware."
+        description="Load the university's courses into the catalogue: first the course list, then each course's content from courseware."
       />
       <div className="grid gap-6">
         <Section
           icon={<PageIcon name="catalog" className="size-8" />}
           title="1 · Course list"
-          description="CUTM's Course Repository as a CSV: which programme lists which course, with its credits. Upload it again whenever it changes; nothing is ever deleted."
+          description="The university's course list as a CSV: which programme lists which course, with its credits. Upload it again whenever it changes; nothing is ever deleted."
           action={<UploadDialog />}
         >
           <div className="ring-border overflow-x-auto rounded-md ring-1">
@@ -121,7 +121,7 @@ async function Imports({ searchParams }: { searchParams: PageProps<'/admin/impor
         <Section
           icon={<PageIcon name="globe" />}
           title="2 · Course content from courseware"
-          description="Reads the objectives, outcomes, mapping, syllabus, books and session plan of each course from courseware.cutm.ac.in. A full import takes from a few minutes to a few hours, depending on how fast courseware answers. It runs in the background, so you can leave this page."
+          description="Reads the objectives, outcomes, mapping, syllabus, books and session plan of each course from the courseware site. A full import takes from a few minutes to a few hours, depending on how fast courseware answers. It runs in the background, so you can leave this page."
           action={<StartDialog />}
         >
           {runs.rows.length === 0 ? (
@@ -245,7 +245,7 @@ function StartDialog() {
           <Field
             name="page"
             label="Page number or link"
-            hint="Such as 836 or https://courseware.cutm.ac.in/course/836."
+            hint="Such as 836, or the address of the course's courseware page."
           >
             <Input name="page" maxLength={300} />
           </Field>

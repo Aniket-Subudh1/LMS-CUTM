@@ -486,7 +486,7 @@ function AddStudentDialog({ offeringId }: { offeringId: string }) {
       successMessage="Student added."
     >
       <input type="hidden" name="offeringId" value={offeringId} />
-      <Field name="who" label="Roll number or email" hint="For example 2501CSE004 or a.student@cutm.ac.in">
+      <Field name="who" label="Roll number or email" hint="For example 2501CSE004 or a.student@example.edu">
         <Input name="who" required maxLength={254} autoComplete="off" />
       </Field>
     </FormDialog>

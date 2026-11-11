@@ -77,7 +77,7 @@ async function measure(): Promise<Check> {
   const times: number[] = [];
   for (let i = 0; i < 3; i++) {
     const start = performance.now();
-    const reached = await fetch(`/brand/logo.svg?ping=${start}`, { method: 'HEAD', cache: 'no-store' }).then(
+    const reached = await fetch(`/brand/mark-black.png?ping=${start}`, { method: 'HEAD', cache: 'no-store' }).then(
       () => true,
       () => false,
     );

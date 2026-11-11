@@ -28,6 +28,7 @@ import { TestStats } from '@/lib/models/test-stats';
 import { User } from '@/lib/models/user';
 import { XLSX_TYPE } from '@/lib/schemas/assessment';
 import type { MakeTestFileJob } from '@/lib/schemas/jobs';
+import { BRAND } from '@/lib/schemas/common';
 
 // M04b (TP-12): the files made from a test's results — a taker's scorecard and certificate (mock-up C7), the staff's
 // reports PDF (a page or more per hand-in) and Excel export. Built on disk, put in storage under `test-file/…`, then the
@@ -89,7 +90,7 @@ async function writePdf(
   options: PDFKit.PDFDocumentOptions & { title: string },
   draw: (doc: PDFKit.PDFDocument) => Promise<void>,
 ): Promise<void> {
-  const doc = new PDFDocument({ ...options, info: { Title: pdfSafe(options.title), Author: 'Centurion LMS' } });
+  const doc = new PDFDocument({ ...options, info: { Title: pdfSafe(options.title), Author: BRAND.product } });
   const out = createWriteStream(path);
   doc.pipe(out);
   try {
@@ -104,12 +105,12 @@ const contentWidth = (doc: PDFKit.PDFDocument) => doc.page.width - 2 * MARGIN;
 
 // The top of a scorecard or report page: the lockup, what the page is, the test and its course.
 function heading(doc: PDFKit.PDFDocument, what: string, test: Test, context: Context) {
-  doc.image(LOGO, MARGIN, 38, { height: 54 });
+  doc.image(LOGO, MARGIN, 42, { height: 34 });
   doc
     .font('Helvetica-Bold')
     .fontSize(7.5)
     .fillColor(MUTED)
-    .text('CENTURION UNIVERSITY OF TECHNOLOGY AND MANAGEMENT', MARGIN + 46, 48, { characterSpacing: 0.6 });
+    .text(BRAND.product.toUpperCase(), MARGIN + 46, 48, { characterSpacing: 0.6 });
   doc
     .font('Helvetica-Bold')
     .fontSize(17)
@@ -321,7 +322,7 @@ function drawScorecard(
       ];
     }),
   );
-  footer(doc, `Made by Centurion LMS on ${formatDateTime(new Date())} from the marks on record then.`);
+  footer(doc, `Made by ${BRAND.product} on ${formatDateTime(new Date())} from the marks on record then.`);
 }
 
 function drawCertificate(
@@ -347,7 +348,7 @@ function drawCertificate(
     .strokeColor(PALE_GOLD)
     .rect(20, 20, w - 40, h - 40)
     .stroke();
-  doc.image(LOGO, w / 2 - 31, 52, { height: 98 });
+  doc.image(LOGO, w / 2 - 31, 70, { height: 62 });
   doc
     .font('Helvetica-Bold')
     .fontSize(10)
@@ -410,7 +411,7 @@ function drawCertificate(
       .text(pdfSafe(line), x, base + 72, { width: 180, align });
   };
   signature(90, 'left', c.signer.name, c.signer.line);
-  signature(w - 270, 'right', 'Controller of Examinations', 'Centurion University');
+  signature(w - 270, 'right', BRAND.product, 'Issuing platform');
 }
 
 async function drawReports(doc: PDFKit.PDFDocument, test: Test, context: Context) {
@@ -673,8 +674,8 @@ async function build(
         figures,
         takenOn: paper.submittedAt ?? paper.startedAt,
         signer: {
-          name: owner?.name ?? 'Centurion University',
-          line: department ? `Department of ${department.name}` : 'Centurion University',
+          name: owner?.name ?? BRAND.product,
+          line: department ? `Department of ${department.name}` : BRAND.product,
         },
         code,
       }),

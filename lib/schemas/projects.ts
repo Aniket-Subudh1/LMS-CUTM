@@ -43,7 +43,7 @@ export const LinkRepository = z.object({
     .pipe(
       z
         .string()
-        .regex(/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/, 'Write it as owner/name, like cutm-cse/attendance.'),
+        .regex(/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/, 'Write it as owner/name, like your-team/attendance.'),
     ),
 });
 

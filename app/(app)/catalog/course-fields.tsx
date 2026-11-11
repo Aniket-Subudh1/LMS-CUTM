@@ -19,7 +19,7 @@ export function CourseFields({
         <Field
           name="code"
           label="Code"
-          hint={codeLocked ? 'Fixed: the course has been offered.' : 'As in the Course Repository, such as CUTM1535.'}
+          hint={codeLocked ? 'Fixed: the course has been offered.' : 'As in the course list, such as CSE2101.'}
         >
           <Input name="code" required maxLength={20} defaultValue={course?.code} readOnly={codeLocked} />
         </Field>

@@ -5,7 +5,7 @@ import { BellIcon, CalendarBlankIcon, CaretDownIcon, SignOutIcon, UserCircleIcon
 import { logout } from '@/app/(auth)/actions';
 import { AppBreadcrumb, AppNav } from '@/components/app-nav';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { UniversityLogo } from '@/components/university-logo';
+import { BrandMark } from '@/components/brand-mark';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -32,7 +32,7 @@ import {
 import { getViewer } from '@/lib/auth/session';
 import { unreadCount } from '@/lib/data/notifications';
 import { formatLongDate, initials, ROLE_LABEL } from '@/lib/format';
-import { ROLES } from '@/lib/schemas/common';
+import { BRAND, ROLES } from '@/lib/schemas/common';
 
 // DSW's header pill: a hairline and a faint translucent fill that deepens on hover.
 const PILL =
@@ -122,13 +122,9 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
             href="/home"
             className="focus-visible:ring-ring/50 flex items-center gap-3 rounded-xl p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 focus-visible:ring-[3px] focus-visible:outline-none"
           >
-            <span className="grid h-11 w-9 shrink-0 place-items-center rounded-[10px] bg-white ring-1 ring-black/5">
-              <UniversityLogo priority sizes="24px" className="w-6" />
-            </span>
-            <span className="grid min-w-0 gap-1 leading-none group-data-[collapsible=icon]:sr-only">
-              <span className="font-display text-[1.0625rem]">
-                Centurion <span className="text-muted-foreground">LMS</span>
-              </span>
+            <BrandMark priority className="size-8" />
+            <span className="grid min-w-0 gap-1.5 leading-none group-data-[collapsible=icon]:sr-only">
+              <span className="font-display text-[0.9375rem] tracking-[0.14em] uppercase">{BRAND.company}</span>
               <span className="text-muted-foreground font-mono text-[0.5625rem] tracking-[0.12em] whitespace-nowrap uppercase">
                 Learning Management System
               </span>

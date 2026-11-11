@@ -75,7 +75,7 @@ async function Catalog({ searchParams }: { searchParams: PageProps<'/catalog'>['
     <PageHeader
       icon={<PageIcon name="catalog" />}
       title="Course catalogue"
-      description="Every CUTM course, once. Open a course to see what it teaches; its coordinator keeps it complete."
+      description="Every course, once. Open a course to see what it teaches; its coordinator keeps it complete."
       actions={
         isAdmin && (
           <>
@@ -117,7 +117,7 @@ async function Catalog({ searchParams }: { searchParams: PageProps<'/catalog'>['
         search={{
           name: 'q',
           label: 'Search courses',
-          placeholder: 'Code or title, like CUTM1535',
+          placeholder: 'Code or title, like CSE2101',
           defaultValue: search.q,
         }}
       >

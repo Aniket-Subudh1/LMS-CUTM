@@ -101,7 +101,7 @@ export async function resolveRepo(
     };
   } catch (error) {
     if (status(error) === 404) {
-      throw new AppError('NOT_FOUND', 'Install the CUTM LMS GitHub App on this repository first.');
+      throw new AppError('NOT_FOUND', "Install the LMS's GitHub App on this repository first.");
     }
     throw new AppError('INTEGRATION', 'GitHub did not answer. Try again in a minute.');
   }

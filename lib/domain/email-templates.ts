@@ -1,49 +1,50 @@
+import { BRAND } from '@/lib/schemas/common';
 import type { MailSend } from '@/lib/schemas/jobs';
 
 type Recipient = { to: string; name: string; link: string };
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-// The LMS's own look, "B · Crisp editorial" (08 §4): Inter, the tokens of app/globals.css as hex, a white hairline card
-// with small corners on the grey page, a near-black main button, small uppercase labels over hairlines. Inline styles
+// The LMS's own look in its light theme, DSW (08 §4): Geist, the light tokens of app/globals.css as hex, a white
+// hairline card with round corners on the paper page, a near-black pill button, small uppercase labels over hairlines. Inline styles
 // and tables only: mail clients drop <style> blocks, and Outlook ignores flexbox, grid and max-width on divs.
-const PRIMARY = '#1c59e4';
-const INK = '#1c1c1f';
-const MUTED = 'color:#5d6069';
-const PAGE = '#f3f4f7';
-const HAIRLINE = '#ebecee';
-const DESTRUCTIVE = '#b91b25';
-const FONT = "font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const MONO = 'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
-const LABEL = `font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase`;
+const PRIMARY = '#0c0c0d';
+const INK = '#0c0c0d';
+const MUTED = 'color:#626266';
+const PAGE = '#f4f4f1';
+const HAIRLINE = '#e2e2de';
+const DESTRUCTIVE = '#c0262d';
+const FONT = "font-family:Geist,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const MONO = "font-family:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+const LABEL = `${MONO};font-size:10.5px;font-weight:500;letter-spacing:0.2em;text-transform:uppercase`;
 const TABLE = 'role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"';
-const SIGN_OFF = '\n\n—\nCenturion LMS · Centurion University of Technology and Management\n';
+const SIGN_OFF = `\n\n—\n${BRAND.product} · ${BRAND.legal}\n`;
 
-// `origin` is the LMS's address, taken from the email's own link, for the university lockup beside the wordmark (as on
-// the sign-in screens); a client that blocks images still shows the wordmark.
+// `origin` is the LMS's address, taken from the email's own link, for Devsomeware's mark beside the wordmark (as on the
+// sign-in screens); a client that blocks images still shows the wordmark.
 function layout(mail: { origin: string; preview: string; label: string; heading: string; body: string }): string {
   return (
     '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">' +
-    '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"></head>' +
+    '<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet"></head>' +
     `<body style="margin:0;padding:0;background:${PAGE};${FONT};color:${INK};-webkit-font-smoothing:antialiased">` +
     // The line an inbox shows after the subject.
     `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(mail.preview)}</div>` +
     `<table ${TABLE} style="background:${PAGE}"><tr><td align="center" style="padding:28px 12px 36px">` +
     `<table ${TABLE} style="max-width:560px">` +
     '<tr><td style="padding:0 2px 16px"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>' +
-    `<td style="padding-right:10px;vertical-align:middle"><img src="${escapeHtml(mail.origin)}/brand/logo-email.png" width="30" height="47" alt="" style="display:block;border:0"></td>` +
+    `<td style="padding-right:10px;vertical-align:middle"><img src="${escapeHtml(mail.origin)}/brand/logo-email.png" width="28" height="28" alt="" style="display:block;border:0"></td>` +
     '<td style="vertical-align:middle;line-height:1.3">' +
-    `<div style="font-size:15px;font-weight:600;letter-spacing:-0.01em;color:${INK}">Centurion <span style="color:${PRIMARY};font-weight:700">LMS</span></div>` +
-    `<div style="font-size:12px;${MUTED}">Learning Management System</div>` +
+    `<div style="font-size:15px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:${INK}">${BRAND.company}</div>` +
+    `<div style="${LABEL};font-size:9px;${MUTED}">Learning Management System</div>` +
     '</td></tr></table></td></tr>' +
-    `<tr><td style="background:#ffffff;border:1px solid ${HAIRLINE};border-radius:4px;padding:28px 28px 26px;font-size:14px;line-height:1.6">` +
+    `<tr><td style="background:#ffffff;border:1px solid ${HAIRLINE};border-radius:16px;padding:28px 28px 26px;font-size:14px;line-height:1.6">` +
     `<p style="margin:0 0 6px;${LABEL};${MUTED}">${escapeHtml(mail.label)}</p>` +
     `<h1 style="margin:0 0 18px;font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-0.01em;color:${INK}">${escapeHtml(mail.heading)}</h1>` +
     mail.body +
     '</td></tr>' +
     `<tr><td style="padding:18px 12px 0;font-size:12px;line-height:1.6;${MUTED};text-align:center">` +
-    'Centurion University of Technology and Management<br>Sent by Centurion LMS</td></tr>' +
+    `${BRAND.legal}<br>Sent by ${BRAND.product}</td></tr>` +
     '</table></td></tr></table></body></html>'
   );
 }
@@ -52,12 +53,12 @@ const origin = (href: string) => new URL(href).origin;
 const paragraph = (text: string, style = '') => `<p style="margin:0 0 14px;${style}">${escapeHtml(text)}</p>`;
 const note = (text: string) => paragraph(text, `font-size:13px;${MUTED}`);
 
-// The LMS's main button (`bg-foreground`, `rounded-md`), centred, at a size a thumb can tap.
+// The LMS's main button (`bg-primary`, a pill), centred, at a size a thumb can tap.
 function button(label: string, href: string): string {
   return (
     '<table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin:22px auto"><tr>' +
-    `<td align="center" style="border-radius:4px;background:${INK}">` +
-    `<a href="${escapeHtml(href)}" style="display:inline-block;padding:11px 32px;font-size:14px;font-weight:500;line-height:20px;color:#ffffff;text-decoration:none;border-radius:4px">${escapeHtml(label)}</a>` +
+    `<td align="center" style="border-radius:999px;background:${INK}">` +
+    `<a href="${escapeHtml(href)}" style="display:inline-block;padding:11px 32px;font-size:14px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:999px">${escapeHtml(label)}</a>` +
     '</td></tr></table>'
   );
 }
@@ -73,7 +74,7 @@ const fallbackLink = (href: string) =>
 function codeBox(label: string, code: string, hint: string): string {
   return (
     `<table ${TABLE} style="margin:20px 0 0"><tr>` +
-    `<td align="center" style="background:#e7f1ff;border:1px solid #d2defa;border-radius:6px;padding:18px 12px 16px">` +
+    `<td align="center" style="background:#ebebe7;border:1px solid #e2e2de;border-radius:12px;padding:18px 12px 16px">` +
     `<p style="margin:0;${LABEL};color:${PRIMARY}">${escapeHtml(label)}</p>` +
     `<p style="margin:8px 0 6px;padding-left:0.3em;${MONO};font-size:30px;line-height:1.2;font-weight:600;letter-spacing:0.3em;color:${INK};-webkit-user-select:all;user-select:all">${escapeHtml(code)}</p>` +
     `<p style="margin:0;font-size:13px;${MUTED}">${escapeHtml(hint)}</p>` +
@@ -100,9 +101,9 @@ function facts(rows: [string, string][]): string {
 export function invitationEmail({ to, name, link }: Recipient): MailSend {
   return {
     to,
-    subject: 'Welcome to Centurion LMS: set your password',
+    subject: `Welcome to ${BRAND.product}: set your password`,
     text:
-      `Hello ${name},\n\nAn account has been created for you on Centurion LMS, the university's learning platform. ` +
+      `Hello ${name},\n\nAn account has been created for you on ${BRAND.product}, the university's learning platform. ` +
       `Set a password to sign in.\n\nSet your password: ${link}\n\nThe link works for 7 days.${SIGN_OFF}`,
     html: layout({
       origin: origin(link),
@@ -112,7 +113,7 @@ export function invitationEmail({ to, name, link }: Recipient): MailSend {
       body:
         paragraph(`Hello ${name},`) +
         paragraph(
-          "An account has been created for you on Centurion LMS, the university's learning platform. Set a password to sign in.",
+          `An account has been created for you on ${BRAND.product}, the university's learning platform. Set a password to sign in.`,
         ) +
         button('Set your password', link) +
         note('The link works for 7 days.') +
@@ -124,7 +125,7 @@ export function invitationEmail({ to, name, link }: Recipient): MailSend {
 export function resetEmail({ to, name, link }: Recipient): MailSend {
   return {
     to,
-    subject: 'Reset your Centurion LMS password',
+    subject: `Reset your ${BRAND.product} password`,
     text:
       `Hello ${name},\n\nWe received a request to reset your password.\n\nReset your password: ${link}\n\n` +
       `The link works once, for 30 minutes. If you didn't ask for this, ignore this email: your password stays the same.${SIGN_OFF}`,
@@ -195,7 +196,7 @@ export function testInvitationEmail(mail: {
     to: mail.to,
     subject: `You are invited: ${mail.test}`,
     text:
-      `Hello,\n\n${mail.from} has invited you to take “${mail.test}” on Centurion LMS.\n\n` +
+      `Hello,\n\n${mail.from} has invited you to take “${mail.test}” on ${BRAND.product}.\n\n` +
       `Opens: ${opens}\nCloses: ${closes}\n\nOpen the test: ${mail.link}\n\n` +
       `You'll be asked to sign in, or to register with this email address if you're new.${SIGN_OFF}`,
     html: layout({
@@ -205,7 +206,7 @@ export function testInvitationEmail(mail: {
       heading: mail.test,
       body:
         paragraph('Hello,') +
-        paragraph(`${mail.from} has invited you to take this test on Centurion LMS.`) +
+        paragraph(`${mail.from} has invited you to take this test on ${BRAND.product}.`) +
         facts([
           ['Opens', opens],
           ['Closes', closes],
@@ -263,7 +264,7 @@ function calendarLinks(event: { title: string; start: Date; end: Date; details: 
 
 // The LMS's outline button.
 const calendarButton = (label: string, href: string) =>
-  `<a href="${escapeHtml(href)}" style="display:inline-block;margin:0 4px 8px;padding:7px 14px;border:1px solid #e2e4e7;border-radius:4px;background:#ffffff;font-size:13px;font-weight:500;line-height:18px;color:${INK};text-decoration:none">${escapeHtml(label)}</a>`;
+  `<a href="${escapeHtml(href)}" style="display:inline-block;margin:0 4px 8px;padding:7px 14px;border:1px solid #e2e2de;border-radius:999px;background:#ffffff;font-size:13px;font-weight:500;line-height:18px;color:${INK};text-decoration:none">${escapeHtml(label)}</a>`;
 
 // M03c T4: a meeting's invitation, its update or its cancellation, with the calendar file (06 §8.7). T14 (decision 9):
 // everyone's link is their own and opens the meeting with the passcode, no account needed; signed in to the LMS, a
@@ -322,7 +323,7 @@ export function meetingEmail(mail: {
     : `${mail.invitedBy} has invited you to a meeting.`;
   const howToJoin = mail.guest
     ? 'No account or app is needed: the meeting opens in your web browser. Click Join meeting a few minutes before it starts.'
-    : 'Click Join meeting a few minutes before it starts. If you are signed in to Centurion LMS, it takes you straight in.';
+    : `Click Join meeting a few minutes before it starts. If you are signed in to ${BRAND.product}, it takes you straight in.`;
   const passcodeHint = mail.guest
     ? 'You will be asked for this code and your name when you join.'
     : 'If you are asked for a passcode, type this code.';

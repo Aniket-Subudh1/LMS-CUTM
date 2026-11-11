@@ -28,7 +28,7 @@ beforeAll(async () => {
     SMTP_HOST: 'localhost',
     SMTP_PORT: '1025',
     SMTP_SECURE: 'false',
-    MAIL_FROM: 'CUTM LMS <lms@test.local>',
+    MAIL_FROM: 'Devsomeware LMS <lms@test.local>',
     COURSEWARE_URL: 'http://courseware.test',
     LIVEKIT_URL: 'ws://live.test',
     LIVEKIT_API_URL: 'http://live.test',

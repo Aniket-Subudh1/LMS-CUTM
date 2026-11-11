@@ -4,6 +4,7 @@ import type { SheetView } from '@/lib/data/exams';
 import { cn } from '@/lib/cn';
 import { formatDate, formatMarks } from '@/lib/format';
 import type { Component } from '@/lib/schemas/exams';
+import { BRAND } from '@/lib/schemas/common';
 
 const PART: Record<Component, string> = { theory: 'Theory', practice: 'Practice', project: 'Project' };
 
@@ -19,9 +20,7 @@ export function GradeSheetCard({ sheet }: { sheet: SheetView }) {
         : 'Incomplete';
   return (
     <section className="surface grid gap-4 p-4 [print-color-adjust:exact] sm:p-5 print:ring-0 [&>*]:min-w-0">
-      <p className="hidden text-sm font-semibold print:block">
-        Centurion University of Technology and Management · Grade sheet
-      </p>
+      <p className="hidden text-sm font-semibold print:block">{BRAND.product} · Grade sheet</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="grid min-w-0">
           <h2 className="text-[0.9375rem] font-semibold tracking-tight">

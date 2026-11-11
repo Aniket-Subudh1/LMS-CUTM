@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { getMeetingLink } from '@/lib/data/meetings';
 import { formatDay, formatTime } from '@/lib/format';
 import { meetingLink } from '@/lib/schemas/live';
+import { BRAND } from '@/lib/schemas/common';
 
 export const metadata: Metadata = { title: 'Meeting' };
 
@@ -94,7 +95,7 @@ async function Join({ params }: { params: PageProps<'/m/[token]'>['params'] }) {
       <div className="grid w-full max-w-md items-center gap-8">
         <div className="grid content-start gap-5">
           <div className="grid gap-1.5">
-            <p className="text-xs font-medium tracking-wide text-white/60 uppercase">Centurion LMS · meeting</p>
+            <p className="text-xs font-medium tracking-wide text-white/60 uppercase">{BRAND.product} · meeting</p>
             <h1 className="font-display text-2xl text-balance">{session.title}</h1>
             <p className="text-sm text-white/70">
               {when} · hosted by {link.hosts}

@@ -6,6 +6,7 @@ import { PageIcon } from '@/components/page-icon';
 import { PasswordInput } from '@/components/password-input';
 import { Input } from '@/components/ui/input';
 import { login } from '../actions';
+import { BRAND } from '@/lib/schemas/common';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
@@ -34,18 +35,13 @@ export default function LoginPage({ searchParams }: PageProps<'/login'>) {
             name="email"
             type="email"
             autoComplete="username"
-            placeholder="name@cutm.ac.in"
+            placeholder="name@example.com"
             required
             className="h-10"
           />
         </Field>
         <Field name="password" label="Password">
-          <PasswordInput
-            name="password"
-            autoComplete="current-password"
-            required
-            className="h-10"
-          />
+          <PasswordInput name="password" autoComplete="current-password" required className="h-10" />
         </Field>
       </ActionForm>
       <div className="grid gap-4 text-center text-sm">
@@ -56,7 +52,8 @@ export default function LoginPage({ searchParams }: PageProps<'/login'>) {
           </Link>
         </p>
         <p className="text-muted-foreground ring-foreground/10 rounded-lg px-4 py-3 text-xs leading-relaxed ring-1">
-          New here? Accounts are created by the university. Look for the “Your CUTM LMS account” email to set up yours.
+          New here? Accounts are created by the university. Look for the “Welcome to {BRAND.product}” email to set up
+          yours.
         </p>
       </div>
     </div>

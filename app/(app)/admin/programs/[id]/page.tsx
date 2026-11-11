@@ -324,7 +324,7 @@ function Curriculum({
         >
           <input type="hidden" name="programId" value={program.id} />
           <Field name="code" label="Course code">
-            <Input name="code" required maxLength={20} placeholder="CUTM1535" />
+            <Input name="code" required maxLength={20} placeholder="CSE2101" />
           </Field>
           <Field name="basket" label="Basket">
             <NativeSelect name="basket" defaultValue="">

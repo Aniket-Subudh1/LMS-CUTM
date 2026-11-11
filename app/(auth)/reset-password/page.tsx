@@ -10,6 +10,7 @@ import { PasswordInput } from '@/components/password-input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { isTokenCurrent, readToken } from '@/lib/auth/tokens';
 import { resetPassword } from '../actions';
+import { BRAND } from '@/lib/schemas/common';
 
 export const metadata: Metadata = { title: 'Set password' };
 
@@ -67,7 +68,7 @@ async function ResetForm({ searchParams }: { searchParams: PageProps<'/reset-pas
           </h1>
           <p className="text-muted-foreground text-sm text-balance">
             {invite
-              ? 'Welcome to the CUTM LMS. Choose a password to activate your account; you will be signed in once it is saved.'
+              ? `Welcome to ${BRAND.product}. Choose a password to activate your account; you will be signed in once it is saved.`
               : 'You will be signed in once it is saved.'}
           </p>
         </div>

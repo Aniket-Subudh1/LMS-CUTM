@@ -17,6 +17,7 @@ import { User } from '@/lib/models/user';
 import { mailQueue } from '@/lib/queue';
 import { MailJob, MailSend } from '@/lib/schemas/jobs';
 import { OUTCOME_CODES } from '@/lib/schemas/structure';
+import { BRAND } from '@/lib/schemas/common';
 
 const MINUTE = 60_000;
 
@@ -134,7 +135,7 @@ async function meetingInvites(job: Extract<MailJob, { kind: 'meetingInvites' }>)
     start: session.scheduledStart,
     end: session.scheduledEnd,
     title: session.title,
-    organizer: { name: hosts[0] ?? 'CUTM LMS', email: /<([^>]+)>/.exec(MAIL_FROM)?.[1] ?? MAIL_FROM },
+    organizer: { name: hosts[0] ?? BRAND.product, email: /<([^>]+)>/.exec(MAIL_FROM)?.[1] ?? MAIL_FROM },
   };
   const recipients = [
     ...users.map((u) => ({

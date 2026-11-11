@@ -1585,7 +1585,7 @@ function NewLinkDialog({ aid, course }: { aid: string; course: boolean }) {
           label="Only these email domains"
           kind="domain"
           max={TEST_LIMITS.domains}
-          placeholder="Add a domain, like cutm.ac.in"
+          placeholder="Add a domain, like example.edu"
           hint="Leave it empty to let any email register."
         />
       </div>

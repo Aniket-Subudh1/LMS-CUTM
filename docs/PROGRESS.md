@@ -35,6 +35,7 @@ The living record of the build. Agents append; humans sign validations. Newest l
 | M10 Engagement & dashboards | Done — awaiting human validation. Committed on main on 28 Oct 2026, with the Home redesign; not pushed | | What engagement must mean: Q-26; students seeing their own score: Q-29 |
 | M11 Hardening & launch | Not started | | Hosting: Q-12 |
 | M12 DSW look | Done — awaiting human validation. Committed on main, not pushed | | Owner request, 12 Nov 2026: the Devsomeware (DSW) site's look, dark and light; plan in the 12 Nov 2026 entry |
+| M13 Devsomeware branding | Done — awaiting human validation. Committed on main, not pushed | | Owner request, 12 Nov 2026: no CUTM name or logo in the product |
 
 ## 3. Open questions
 
@@ -73,7 +74,7 @@ Owner `@client` = Saneev Sir / CUTM; `@dev` = delivery team. "Blocks" names what
 | Q-29 | Should students see their own engagement score? | @client | No (DSH-01 audience is faculty/admin) | — | Open |
 | Q-30 | Should late submissions carry an automatic penalty? | @client | No; flagged only (A-11) | — | Open |
 | Q-31 | Email sender address/domain and SMTP provider (SPF/DKIM) | @client | `MAIL_FROM` from env. Interim (28 Oct 2026): the test server sends through Amazon SES as `team@infotactlearning.in` (11 §2); CUTM's own sender for production is still to choose | M11 | Open |
-| Q-32 | CUTM brand colours and logo | @client | Official lockup `public/brand/logo.svg` (emblem plus the wordmark and tagline). Palette sampled from it: seal crimson primary, paper background and light sidebar, flame gold hairline (08 §4). **Superseded 13 Oct 2026:** Aniket chose a blue palette (decision in §5); the lockup stays in the sidebar, on the sign-in pages and on the 404 page. Worth confirming with the client | — | Answered 13 Oct 2026 |
+| Q-32 | CUTM brand colours and logo | @client | Official lockup `public/brand/logo.svg` (emblem plus the wordmark and tagline). Palette sampled from it: seal crimson primary, paper background and light sidebar, flame gold hairline (08 §4). **Superseded 13 Oct 2026:** Aniket chose a blue palette (decision in §5); the lockup stays in the sidebar, on the sign-in pages and on the 404 page. Worth confirming with the client | — | Superseded 12 Nov 2026: Devsomeware branding and the DSW look (M12, M13) |
 | Q-33 | Do lab machines reach the LMS through one public IP (campus NAT)? The login limit is 30 failed attempts per IP per 15 min (successes do not count) | @client / @dev | Per-IP limit as specified; revisit with the campus network map | M11 load test | Open |
 | Q-34 | Login and forgot-password take measurably longer for a registered email (argon2 runs only then), which allows email enumeration by timing. Add a dummy-hash verify for unknown emails? | @dev | Not built. Forgot-password now states whether the email is registered (requested 13 Oct 2026). Login messages stay identical. | M11 hardening | Open |
 | Q-35 | AC-M01-03 says creating an offering enrols “the active students” of the batch and section, but a freshly imported cohort is `invited` until each student accepts. Enrol only `active` students (a new cohort would be missed), or every student who is not `disabled`? | @dev | Every student of the batch and section who is not `disabled` (A-26) | — | Open |
@@ -94,7 +95,7 @@ Owner `@client` = Saneev Sir / CUTM; `@dev` = delivery team. "Blocks" names what
 | Q-51 | May a teacher change live-class attendance after the offering's marks are locked (05 §3.8 lists what the lock freezes; attendance is not on it, but it feeds the theory attendance part, 07 §2)? | @client / @dev | Allowed; every change is audited | M06, M08 | Open |
 | Q-52 | A presence list keeps the last 50 connections (`$slice: -50`); a student whose connection drops more than 50 times in one class loses the earliest intervals. Acceptable? | @dev | Yes | — | Open |
 | Q-53 | The syllabus PDF opens for admins and for whoever teaches, oversees or studies an offering of the course (`reach` in `/api/files`), so a coordinator who teaches none of its offerings cannot open the PDF they uploaded. Should every staff member who can open the catalogue course open its PDF? | @dev | As built in M01b (offerings only) | — | Answered 17 Oct 2026 (@dev, at Aniket's request): yes — admins, HoDs and faculty open it; a student only for a course they study (`/api/files`) |
-| Q-57 | Mock-up C7, as picked, prints two signature lines on a test's certificate: the test's owner (with their department) and "Controller of Examinations, Centurion University". Should the Controller of Examinations appear on certificates for every test (including course quizzes and recruitment tests), or only the owner? There are no signature images either way | @client | Both, as in the mock-up | TP-12's certificate wording | Open |
+| Q-57 | Mock-up C7, as picked, prints two signature lines on a test's certificate: the test's owner (with their department) and "Controller of Examinations, Centurion University". Should the Controller of Examinations appear on certificates for every test (including course quizzes and recruitment tests), or only the owner? There are no signature images either way | @client | Both, as in the mock-up | TP-12's certificate wording | Changed 12 Nov 2026 (M13): with CUTM's name removed from the product, the right-hand signature is now “Devsomeware LMS · Issuing platform”; the owner's signature is unchanged. Still open for the client |
 | Q-56 | TP-10 asks the AI to "suggest a mark band for written and code answers", which means sending students' answers (without names, roll numbers or emails) to the AI; 09 §12 says answers are never sent. Should anonymous answer text be sent for these suggestions? | @client | Not built: the AI only drafts questions (no student data) | TP-10's mark-band suggestion | Open |
 | Q-55 | Code questions run on Judge0's free public server (ce.judge0.com) until the university has its own: students' code goes to a third party, and its rate limits are not ours. Before going public, which Judge0 server and token (or a paid key) should be used? | @client | The free public server (Aniket, 18 Oct 2026) | Going public | Open |
 | Q-54 | Camera snapshots are deleted `snapshotRetentionDays` after a test's results are published (05 §8). A test whose results are never published keeps them. Should they also go a set time after the test closes? | @client | Kept until results are published, then the retention period | — | Open |
@@ -4139,4 +4140,61 @@ Aniket asked for the LMS to copy "the exact theme and every design" of the DSW r
 - Pages walked on the local e2e server in dark and light (local `lms_e2e` database seeded with `npm run db:seed:e2e`, a throwaway local Redis, `npm run start:e2e`, signed in through the login form as `faculty1` and `faculty2`): `/login`, `/home`, `/courses`, a course's Overview, Assessments and People tabs, and the 404 page. The pictures are not in the repository.
 - `npm run test`: exit 0, 43 files, 687 tests.
 - Not run: the integration suite (no logic changed) and the e2e suite.
+
+### 2026-11-12 · M13 · Devsomeware branding · Claude Code
+
+While picking the mock-ups, Aniket asked to "remove CUTM branding from everywhere, need Devsomeware everywhere". The CUTM logo is to be replaced with DSW's, with "complete Devsomeware branding". This replaces the planned "institution settings" milestone: the product is now **Devsomeware LMS** and has one fixed brand.
+
+**Created**
+- `components/brand-mark.tsx`: `BrandMark`, replacing `university-logo.tsx` (08 §5.2)
+- `public/brand/mark-white.png` and `mark-black.png`: DSW `public/logo/logo-v2.png` and `d.png`
+
+**Changed**
+- `lib/schemas/common.ts`: `BRAND` (product, company, legal name; DSW `lib/seo.ts`)
+- `public/brand/logo-email.png` and `logo-print.png`: made from the black mark
+- `app/favicon.ico` and `app/icon.png`: DSW's favicon
+- Lockups in `app/(app)/layout.tsx`, `app/(auth)/layout.tsx` and `app/not-found.tsx`: the mark and "DEVSOMEWARE"
+- `app/layout.tsx` metadata
+- Every user-visible CUTM or Centurion string:
+  - the sign-in, reset, forgot-password, test-link, certificate-check and meeting-link pages
+  - the grade sheet
+  - catalogue, imports, programme and settings copy
+  - placeholders and examples (`name@example.com`, `example.edu`, `CSE2101`, `your-team/...`)
+  - the GitHub App wording
+  - `lib/domain/ics.ts` PRODID
+  - the AI prompt
+  - the courseware importer's user agent
+  - `worker/jobs/mail.ts`
+- `worker/jobs/test-files.ts` (scorecards and certificates): the mark at its new size, the product name in the header, footer and fallbacks, and the second signature (Q-57)
+- `lib/domain/email-templates.ts`: Devsomeware wordmark, mark, subjects and sign-off; the DSW light palette, Geist, a 16 px card and pill buttons
+- `components/test-lobby.tsx`: the network check pings `/brand/mark-black.png` (it pinged the deleted `logo.svg`)
+- Tests asserting the old wording: `email-templates.test.ts`, `ics.test.ts`, `csv.test.ts`, `projects.test.ts`, `tests/e2e/{auth,results}.spec.ts`, `tests/setup.ts`
+- `.env.example` and `docs/10` `MAIL_FROM` examples
+- `docs/08-UI-SYSTEM.md` §2, §3, §4, §5.2
+
+**Deleted**
+- `public/brand/logo.png` and `logo.svg` (the CUTM lockup)
+
+**Not done** (these keep CUTM on purpose, because they are functional or historical, not branding)
+- The courseware importer's default source `COURSEWARE_URL=https://courseware.cutm.ac.in`, and code comments describing CUTM's data formats (course codes, T-P-Pj credits, the Course Repository CSV, the 2020 Examination Policy)
+- Infrastructure names: `package.json`/compose `cutm-lms`, the `S3_BUCKET` example, the hosted servers. Renaming the bucket would break deployed files.
+- The contractual record in `docs/01`–`docs/07`, `docs/09`, `docs/11` and earlier PROGRESS entries
+- The e2e seed's `@seed.cutm.test` addresses and the test fixtures' `cutm.ac.in` domains (test data)
+- The production `MAIL_FROM` sender is still Q-31.
+
+**Assumptions**
+- The product name is "Devsomeware LMS", and the wordmark is DSW's own (DEVSOMEWARE in Museo Moderno, spaced).
+- A certificate's second signature names the platform (Q-57 updated).
+- "Use your university email address" and "Accounts are created by the university" stay until M15 adds self sign-up.
+
+**Open questions** — none new.
+
+**Verification**
+- `npm run typecheck`: exit 0.
+- `npx eslint` on the changed files: exit 0.
+- `npm run test`: 43 files, 687 tests passed (after updating one CSV message in `csv.test.ts`).
+- `npx vitest run --project integration tests/integration/projects.test.ts`: 10 passed.
+- `npm run build`: exit 0, no warnings.
+- Screens on the local e2e server, dark and light: `/login` signed out, and admin `/home`.
+- `grep -i "centurion|cutm lms"` over `app/ components/ lib/ worker/` finds none. The remaining `cutm` matches are the functional exceptions above.
 

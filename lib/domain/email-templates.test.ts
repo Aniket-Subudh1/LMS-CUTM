@@ -22,7 +22,7 @@ describe('email templates', () => {
 
   it('addresses the invitation to the recipient', () => {
     const mail = invitationEmail({ to: 'ravi@cutm.ac.in', name: 'Ravi', link: 'http://x/reset-password?token=t' });
-    expect(mail).toMatchObject({ to: 'ravi@cutm.ac.in', subject: 'Welcome to Centurion LMS: set your password' });
+    expect(mail).toMatchObject({ to: 'ravi@cutm.ac.in', subject: 'Welcome to Devsomeware LMS: set your password' });
     expect(mail.html).toContain('src="http://x/brand/logo-email.png"');
     expect(mail.text).toContain('Hello Ravi,');
     expect(mail.text).toContain('Set your password: http://x/reset-password?token=t');

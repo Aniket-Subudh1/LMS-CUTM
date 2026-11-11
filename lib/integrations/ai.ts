@@ -42,7 +42,7 @@ const LEVELS = {
   hard: 'all hard',
 } as const;
 
-const SYSTEM = `You draft questions for a university question bank (Centurion University, India). Each question tests one
+const SYSTEM = `You draft questions for a university question bank. Each question tests one
 idea, reads clearly to a second-year student, and has exactly the right answers its type says, with no "all of the
 above" or "none of the above". Wrong options are plausible mistakes. Write plain text, without Markdown. Give each
 question its difficulty, its Bloom level, and the codes of the course outcomes it assesses (only from the list given;

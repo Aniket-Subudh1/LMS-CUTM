@@ -182,7 +182,7 @@ export const SETTINGS = {
       }),
     label: 'Evaluation policy',
     description:
-      "How credit courses are marked: CUTM's Examination Policy. Each offering keeps the policy as it was when the offering was created.",
+      'How credit courses are marked: the Examination Policy. Each offering keeps the policy as it was when the offering was created.',
     fieldHelp: {},
   },
   attendance: {

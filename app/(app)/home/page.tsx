@@ -691,7 +691,9 @@ function Tiles({ tiles }: { tiles: Tile[] }) {
               <PageIcon name={t.icon} className="size-8" />
             </span>
             <span className="grid min-w-0">
-              <span className="eyebrow truncate">{t.label}</span>
+              <span className="text-muted-foreground truncate font-mono text-[0.625rem] tracking-[0.1em] uppercase">
+                {t.label}
+              </span>
               <span className="mt-0.5 text-xl leading-tight font-semibold tracking-tight tabular-nums">{t.value}</span>
               {t.note && <span className="text-muted-foreground truncate text-[0.6875rem]">{t.note}</span>}
             </span>

@@ -113,7 +113,7 @@ test('a quiz shows each person their marks at once, with answers and a band; the
   expect(code).not.toBe('');
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(`/v/${code}`);
-  await expect(visitor.getByText('Issued by Centurion LMS')).toBeVisible();
+  await expect(visitor.getByText('Issued by Devsomeware LMS')).toBeVisible();
   await expect(visitor.getByRole('heading', { name: 'Student 07' })).toBeVisible();
   await expect(visitor.getByText(QUIZ)).toBeVisible();
   await visitor.goto('/v/AAAAA-AAAAA');

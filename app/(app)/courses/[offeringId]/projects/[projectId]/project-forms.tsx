@@ -118,7 +118,7 @@ export function ReviewDialog({
   );
 }
 
-// M07 T5: the team links its repository once the CUTM LMS GitHub App is installed on it.
+// M07 T5: the team links its repository once the LMS's GitHub App is installed on it.
 export function LinkRepositoryForm({ projectId, installUrl }: { projectId: string; installUrl: string | null }) {
   return (
     <ActionForm
@@ -130,9 +130,9 @@ export function LinkRepositoryForm({ projectId, installUrl }: { projectId: strin
       <Field
         name="repo"
         label="Repository"
-        hint="As GitHub shows it, owner/name. Install the CUTM LMS GitHub App on it first."
+        hint="As GitHub shows it, owner/name. Install the LMS's GitHub App on it first."
       >
-        <Input name="repo" required placeholder="cutm-cse/smart-attendance" className="max-w-sm font-mono" />
+        <Input name="repo" required placeholder="your-team/smart-attendance" className="max-w-sm font-mono" />
       </Field>
       {installUrl && (
         <a

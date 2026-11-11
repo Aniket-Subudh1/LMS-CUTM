@@ -223,7 +223,7 @@ function Grading({ page }: { page: SettingsPage<'grading'> }) {
       credits: { theory: 1, practice: 2, project: 2 },
       marks: { theory: 87, practice: 89, project: 92 },
     },
-    { code: 'CUTM1535', credits: { theory: 3, practice: 0, project: 1 }, marks: { theory: 74, project: 80 } },
+    { code: 'CSE2101', credits: { theory: 3, practice: 0, project: 1 }, marks: { theory: 74, project: 80 } },
   ];
   return (
     <>
@@ -295,8 +295,7 @@ function Grading({ page }: { page: SettingsPage<'grading'> }) {
             })}
           </ul>
           <p className="text-muted-foreground text-xs">
-            Only O from 90 % is in CUTM’s Examination Policy; the rest is the UGC scale until the university confirms
-            it.
+            Only O from 90 % is in the Examination Policy; the rest is the UGC scale until the university confirms it.
           </p>
         </Section>
       </div>

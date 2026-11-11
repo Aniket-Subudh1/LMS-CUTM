@@ -20,7 +20,7 @@ export const CreateTest = z
   .object({ mode: z.enum(ASSESSMENT_MODES, 'Choose a type.'), title, opensAt: istDateTime, closesAt: istDateTime })
   .refine((input) => input.opensAt < input.closesAt, { path: ['closesAt'], message: 'Close it after it opens.' });
 
-// "gmail.com, cutm.ac.in" → ['gmail.com', 'cutm.ac.in'].
+// "gmail.com, example.edu" → ['gmail.com', 'example.edu'].
 const domains = z
   .string()
   .trim()
@@ -34,7 +34,7 @@ const domains = z
   )
   .pipe(
     z
-      .array(z.string().regex(/^[a-z\d-]+(\.[a-z\d-]+)+$/, 'Write domains like cutm.ac.in, separated by commas.'))
+      .array(z.string().regex(/^[a-z\d-]+(\.[a-z\d-]+)+$/, 'Write domains like example.edu, separated by commas.'))
       .max(TEST_LIMITS.domains, `Use at most ${TEST_LIMITS.domains} domains.`),
   );
 

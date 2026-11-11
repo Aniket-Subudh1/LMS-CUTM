@@ -176,7 +176,7 @@ export const SaveTerm = z
 // --- Course catalogue (M01b) ---
 
 // The code as typed; actions store `normalizeCode(code)` ("cutm 1535" → "CUTM1535").
-const courseCode = text(20).regex(/^[A-Za-z0-9 _-]+$/, 'Use letters and digits, such as CUTM1535.');
+const courseCode = text(20).regex(/^[A-Za-z0-9 _-]+$/, 'Use letters and digits, such as CSE2101.');
 const creditPart = num.pipe(
   z.number().min(0, 'Use 0 to 30.').max(30, 'Use 0 to 30.').multipleOf(0.5, 'Credits go in steps of 0.5.'),
 );
@@ -500,7 +500,7 @@ export const CourseListCsvRow = z.object({
   stream: csvOptional(60, 'Stream uses at most 60 characters.'),
   basket: csvOptional(60, 'Basket uses at most 60 characters.'),
   type: csvOptional(80, 'Course type uses at most 80 characters.'),
-  code: csvText(20, 'Course code is required, such as CUTM1535.'),
+  code: csvText(20, 'Course code is required, such as CSE2101.'),
   title: csvText(160, 'Course title is required (up to 160 characters).'),
   credits: z.coerce
     .number('Credits must be a number such as 4.')

@@ -215,12 +215,12 @@ describe('GitHub (T4, T5)', () => {
     const w = await world('github');
     const id = await made(w, [w.a, w.b]);
     github.resolveRepo.mockRejectedValueOnce(
-      new AppError('NOT_FOUND', 'Install the CUTM LMS GitHub App on this repository first.'),
+      new AppError('NOT_FOUND', "Install the LMS's GitHub App on this repository first."),
     );
     await signInAs(w.a);
     expect(await linkRepository(form({ projectId: id, repo: 'cutm-cse/attendance' }))).toMatchObject({
       code: 'NOT_FOUND',
-      message: 'Install the CUTM LMS GitHub App on this repository first.',
+      message: "Install the LMS's GitHub App on this repository first.",
     });
     github.resolveRepo.mockResolvedValue({
       installationId: 7,

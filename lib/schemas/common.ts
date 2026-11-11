@@ -87,3 +87,10 @@ export const marks = z.coerce
 export const ASSIGNABLE_ROLES = ['admin', 'hod', 'faculty', 'student', 'support'] as const;
 export const ROLES = [...ASSIGNABLE_ROLES, 'candidate'] as const;
 export type Role = (typeof ROLES)[number];
+
+// M13 (Aniket, 12 Nov 2026): the product carries Devsomeware's brand everywhere, in the UI, emails, files and metadata.
+export const BRAND = {
+  product: 'Devsomeware LMS',
+  company: 'Devsomeware',
+  legal: 'Devsomeware Private Limited',
+} as const;

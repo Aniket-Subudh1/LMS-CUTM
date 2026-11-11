@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
             name="email"
             type="email"
             autoComplete="username"
-            placeholder="name@cutm.ac.in"
+            placeholder="name@example.com"
             required
             className="h-10"
           />
