@@ -14,6 +14,7 @@ import { CurriculumEntry } from '@/lib/models/curriculum-entry';
 import { Department } from '@/lib/models/department';
 import { Offering } from '@/lib/models/offering';
 import { Program } from '@/lib/models/program';
+import { School } from '@/lib/models/school';
 import { Term } from '@/lib/models/term';
 import {
   AddProgrammeCourse,
@@ -23,6 +24,7 @@ import {
   SaveDepartment,
   SaveProgram,
   SaveProgramOutcomes,
+  SaveSchool,
   SaveTerm,
 } from '@/lib/schemas/structure';
 
@@ -31,8 +33,30 @@ const MAX_CURRICULUM = 1000;
 
 const taken = (what: string, value: string) => new AppError('CONFLICT', `${what} ${value} already exists.`);
 
-export const saveDepartment = action({ input: SaveDepartment, roles: ['admin'] }, async ({ id, ...fields }) => {
+// M14 (ROL-01): a school groups departments for its dean.
+export const saveSchool = action({ input: SaveSchool, roles: ['admin'] }, async ({ id, ...fields }) => {
   await db();
+  try {
+    if (id) {
+      const updated = await School.findOneAndUpdate({ _id: id }, { $set: fields }, { projection: { _id: 1 } });
+      if (!updated) throw new AppError('NOT_FOUND', 'School not found.');
+    } else {
+      await School.create(fields);
+    }
+  } catch (error) {
+    if (isDuplicateKey(error)) throw taken('A school with code', fields.code);
+    throw error;
+  }
+  refresh();
+});
+
+export const saveDepartment = action({ input: SaveDepartment, roles: ['admin'] }, async ({ id, schoolId, ...rest }) => {
+  await db();
+  if (schoolId && !(await School.exists({ _id: schoolId }))) {
+    throw new AppError('VALIDATION', 'Choose an existing school.');
+  }
+  // An empty choice takes the department out of its school.
+  const fields = { ...rest, schoolId: schoolId ?? null };
   try {
     if (id) {
       const updated = await Department.findOneAndUpdate({ _id: id }, { $set: fields }, { projection: { _id: 1 } });

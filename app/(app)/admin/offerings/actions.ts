@@ -3,6 +3,7 @@
 import { refresh } from 'next/cache';
 import mongoose, { type Types } from 'mongoose';
 import { action } from '@/lib/action';
+import { managesDepartment } from '@/lib/auth/access';
 import { writeAudit } from '@/lib/audit';
 import { notify } from '@/lib/data/notify';
 import { assertUnlocked } from '@/lib/data/offerings';
@@ -58,7 +59,7 @@ async function resolveFaculty(ids: string[], emails: string[]): Promise<Types.Ob
 // One offering per ticked section, in one transaction with its students (AC-M01b-06). The programme and its
 // department come from the batch (A-56); the course must be in that programme's curriculum. Each offering keeps
 // a copy of the course's credits and of the evaluation policy (null for a non-credit course).
-export const createOfferings = action({ input: CreateOfferings, roles: ['admin'] }, async (input, viewer) => {
+export const createOfferings = action({ input: CreateOfferings, roles: ['admin', 'hod'] }, async (input, viewer) => {
   await db();
   const [batch, course, term] = await Promise.all([
     Batch.findById(input.batchId, { programId: 1, sections: 1 }).lean(),
@@ -75,6 +76,10 @@ export const createOfferings = action({ input: CreateOfferings, roles: ['admin']
   const departmentId = program.departmentId;
   if (!departmentId) {
     throw new AppError('VALIDATION', `Set the department of ${program.code} first, on its programme page.`);
+  }
+  // M14 (ROL-02): a head of department offers courses to their own department's programmes only.
+  if (!managesDepartment(viewer, departmentId)) {
+    throw new AppError('FORBIDDEN', `${program.code} belongs to another department.`);
   }
   if (!(await CurriculumEntry.exists({ programId: program._id, courseId: course._id }))) {
     throw new AppError(
@@ -180,21 +185,43 @@ export const createOfferings = action({ input: CreateOfferings, roles: ['admin']
 });
 
 export const updateOfferingFaculty = action(
-  { input: UpdateOfferingFaculty, roles: ['admin'] },
-  async ({ offeringId, 'faculty[]': ids, otherFaculty }) => {
+  { input: UpdateOfferingFaculty, roles: ['admin', 'hod'] },
+  async ({ offeringId, 'faculty[]': ids, otherFaculty }, viewer) => {
     await db();
+    const offering = await Offering.findById(offeringId, { departmentId: 1, facultyIds: 1 }).lean();
+    if (!offering || !managesDepartment(viewer, offering.departmentId)) {
+      throw new AppError('NOT_FOUND', 'Offering not found.');
+    }
     const facultyIds = await resolveFaculty(ids, otherFaculty);
-    const updated = await Offering.updateOne({ _id: offeringId }, { $set: { facultyIds } });
-    if (updated.matchedCount === 0) throw new AppError('NOT_FOUND', 'Offering not found.');
+    // M14: who teaches a class decides who marks it, so the change is audited.
+    await mongoose.connection.transaction(async (session) => {
+      await Offering.updateOne({ _id: offeringId }, { $set: { facultyIds } }, { session });
+      await writeAudit(
+        {
+          actorId: viewer.id,
+          action: 'offering.faculty_changed',
+          entity: 'offering',
+          entityId: offeringId,
+          offeringId,
+          before: { facultyIds: offering.facultyIds.map(String) },
+          after: { facultyIds: facultyIds.map(String) },
+        },
+        session,
+      );
+    });
     refresh();
   },
 );
 
 // draft → active → completed, one step at a time.
 export const setOfferingStatus = action(
-  { input: SetOfferingStatus, roles: ['admin'] },
-  async ({ offeringId, status }) => {
+  { input: SetOfferingStatus, roles: ['admin', 'hod'] },
+  async ({ offeringId, status }, viewer) => {
     await db();
+    const current = await Offering.findById(offeringId, { departmentId: 1 }).lean();
+    if (!current || !managesDepartment(viewer, current.departmentId)) {
+      throw new AppError('NOT_FOUND', 'Offering not found.');
+    }
     const from = status === 'active' ? 'draft' : 'active';
     const offering = await Offering.findOneAndUpdate(
       { _id: offeringId, status: from },
@@ -221,44 +248,53 @@ export const setOfferingStatus = action(
 // a draft and nothing has been added to it. A draft was never open to students and cannot be locked, so only what
 // teachers may add is checked; internal marks rows are recomputed copies (a refresh of a draft writes them), so they
 // go too. Audited.
-export const deleteOffering = action({ input: OfferingRef, roles: ['admin'] }, async ({ offeringId }, viewer) => {
-  await db();
-  const offering = await Offering.findById(offeringId, { title: 1, status: 1, coverKey: 1 }).lean();
-  if (!offering) throw new AppError('NOT_FOUND', 'Offering not found.');
-  if (offering.status !== 'draft') {
-    throw new AppError('CLOSED', 'Only a draft offering can be deleted. One that has started is kept with its records.');
-  }
-  const found = await Promise.all([
-    Lesson.exists({ offeringId }),
-    LiveSession.exists({ offeringId }),
-    Assessment.exists({ offeringId }),
-    Project.exists({ offeringId }),
-    RubricMark.exists({ offeringId }),
-  ]);
-  const added = ['lessons', 'live classes', 'assessments', 'projects', 'marks'].filter((_, i) => found[i]);
-  if (added.length > 0) {
-    throw new AppError('CONFLICT', `It already has ${list.format(added)}, so it is kept.`);
-  }
-  await mongoose.connection.transaction(async (session) => {
-    const removed = await Offering.deleteOne({ _id: offeringId, status: 'draft' }, { session });
-    if (removed.deletedCount === 0) throw new AppError('CONFLICT', 'The offering changed meanwhile. Reload the page.');
-    const enrolments = await Enrollment.deleteMany({ offeringId }, { session });
-    await InternalMark.deleteMany({ offeringId }, { session });
-    await writeAudit(
-      {
-        actorId: viewer.id,
-        action: 'offering.deleted',
-        entity: 'offering',
-        entityId: offeringId,
-        offeringId,
-        before: { title: offering.title, enrolments: enrolments.deletedCount },
-      },
-      session,
-    );
-  });
-  if (offering.coverKey) await deleteObjects([offering.coverKey]);
-  refresh();
-});
+export const deleteOffering = action(
+  { input: OfferingRef, roles: ['admin', 'hod'] },
+  async ({ offeringId }, viewer) => {
+    await db();
+    const offering = await Offering.findById(offeringId, { title: 1, status: 1, coverKey: 1, departmentId: 1 }).lean();
+    if (!offering || !managesDepartment(viewer, offering.departmentId)) {
+      throw new AppError('NOT_FOUND', 'Offering not found.');
+    }
+    if (offering.status !== 'draft') {
+      throw new AppError(
+        'CLOSED',
+        'Only a draft offering can be deleted. One that has started is kept with its records.',
+      );
+    }
+    const found = await Promise.all([
+      Lesson.exists({ offeringId }),
+      LiveSession.exists({ offeringId }),
+      Assessment.exists({ offeringId }),
+      Project.exists({ offeringId }),
+      RubricMark.exists({ offeringId }),
+    ]);
+    const added = ['lessons', 'live classes', 'assessments', 'projects', 'marks'].filter((_, i) => found[i]);
+    if (added.length > 0) {
+      throw new AppError('CONFLICT', `It already has ${list.format(added)}, so it is kept.`);
+    }
+    await mongoose.connection.transaction(async (session) => {
+      const removed = await Offering.deleteOne({ _id: offeringId, status: 'draft' }, { session });
+      if (removed.deletedCount === 0)
+        throw new AppError('CONFLICT', 'The offering changed meanwhile. Reload the page.');
+      const enrolments = await Enrollment.deleteMany({ offeringId }, { session });
+      await InternalMark.deleteMany({ offeringId }, { session });
+      await writeAudit(
+        {
+          actorId: viewer.id,
+          action: 'offering.deleted',
+          entity: 'offering',
+          entityId: offeringId,
+          offeringId,
+          before: { title: offering.title, enrolments: enrolments.deletedCount },
+        },
+        session,
+      );
+    });
+    if (offering.coverKey) await deleteObjects([offering.coverKey]);
+    refresh();
+  },
+);
 
 // M06 (CE-07, AC-M06-04): an offering keeps the evaluation policy it was created with; an admin copies today's
 // Settings onto one offering, while its marks are unlocked. Audited with the copies before and after.
@@ -287,4 +323,3 @@ export const refreshEvaluation = action({ input: OfferingRef, roles: ['admin'] }
   await queueInternalMarks(offeringId);
   refresh();
 });
-

@@ -10,6 +10,7 @@ import { Department } from '@/lib/models/department';
 import { Enrollment } from '@/lib/models/enrollment';
 import { Offering } from '@/lib/models/offering';
 import { Program } from '@/lib/models/program';
+import { School } from '@/lib/models/school';
 import { User } from '@/lib/models/user';
 import { pageSize, ROLES, type Role } from '@/lib/schemas/common';
 
@@ -78,6 +79,9 @@ export type UserDetail = UserRow & {
   rollNo: string | null;
   employeeId: string | null;
   department: string | null;
+  // M14 (ROL-01): a dean's school.
+  schoolId: string | null;
+  school: string | null;
   program: string | null;
   batch: string | null;
   section: string | null;
@@ -91,8 +95,9 @@ export async function getUserDetail(id: string): Promise<UserDetail> {
   await db();
   const user = await User.findById(id).lean();
   if (!user) notFound();
-  const [department, program, batch, enrollments] = await Promise.all([
+  const [department, school, program, batch, enrollments] = await Promise.all([
     user.departmentId ? Department.findById(user.departmentId, { name: 1 }).lean() : null,
+    user.schoolId ? School.findById(user.schoolId, { name: 1 }).lean() : null,
     user.programId ? Program.findById(user.programId, { code: 1, name: 1 }).lean() : null,
     user.batchId ? Batch.findById(user.batchId, { name: 1 }).lean() : null,
     user.roles.includes('student')
@@ -113,6 +118,8 @@ export async function getUserDetail(id: string): Promise<UserDetail> {
     rollNo: user.rollNo ?? null,
     employeeId: user.employeeId ?? null,
     department: department?.name ?? null,
+    schoolId: user.schoolId ? String(user.schoolId) : null,
+    school: school?.name ?? null,
     program: program ? `${program.code} · ${program.name}` : null,
     batch: batch?.name ?? null,
     section: user.section ?? null,
@@ -127,20 +134,23 @@ export async function getUserDetail(id: string): Promise<UserDetail> {
 
 export type UserFormOptions = {
   departments: { id: string; label: string }[];
+  schools: { id: string; label: string }[];
   batches: { id: string; label: string; sections: string[] }[];
 };
 
 export async function getUserFormOptions(): Promise<UserFormOptions> {
   await requireViewer(['admin']);
   await db();
-  const [departments, batches] = await Promise.all([
+  const [departments, schools, batches] = await Promise.all([
     Department.find({}, { code: 1, name: 1 }).sort({ code: 1 }).limit(200).lean(),
+    School.find({ status: 'active' }, { code: 1, name: 1 }).sort({ code: 1 }).limit(100).lean(),
     Batch.find({ status: 'active' }, { programId: 1, name: 1, sections: 1 }).sort({ startYear: -1 }).limit(300).lean(),
   ]);
   const programs = await Program.find({ _id: { $in: batches.map((b) => b.programId) } }, { code: 1 }).lean();
   const codeOf = new Map(programs.map((p) => [String(p._id), p.code]));
   return {
     departments: departments.map((d) => ({ id: String(d._id), label: `${d.code} · ${d.name}` })),
+    schools: schools.map((sc) => ({ id: String(sc._id), label: `${sc.code} · ${sc.name}` })),
     batches: batches.map((b) => ({
       id: String(b._id),
       label: `${codeOf.get(String(b.programId)) ?? '—'} · ${b.name}`,

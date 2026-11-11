@@ -20,6 +20,7 @@ import { Enrollment } from '@/lib/models/enrollment';
 import { GradeSheet } from '@/lib/models/grade-sheet';
 import { Offering } from '@/lib/models/offering';
 import { Program } from '@/lib/models/program';
+import { School } from '@/lib/models/school';
 import { RubricMark } from '@/lib/models/rubric-mark';
 import { Submission } from '@/lib/models/submission';
 import { SyncRun } from '@/lib/models/sync-run';
@@ -67,7 +68,7 @@ await db();
 const person = (
   email: string,
   name: string,
-  roles: ('admin' | 'hod' | 'faculty' | 'student')[],
+  roles: ('admin' | 'dean' | 'hod' | 'faculty' | 'student')[],
   extra: object = {},
 ) => ({
   updateOne: {
@@ -89,6 +90,12 @@ const [cse, math] = await Promise.all([
 ]);
 const department = found(cse, 'department CSE');
 const mathematics = found(math, 'department MATH');
+// M14 (ROL-01): both departments sit in one school, whose dean oversees them.
+const engineering = found(
+  await upsert(School, { code: 'SOET' }, { code: 'SOET', name: 'School of Engineering and Technology' }),
+  'school SOET',
+);
+await Department.updateMany({ _id: { $in: [department._id, mathematics._id] } }, { $set: { schoolId: engineering._id } });
 
 // NBA's twelve programme outcomes for B.Tech, and CPP-02's PSO titles.
 const BTECH_POS = [
@@ -168,6 +175,11 @@ const staff = [
     departmentId: department._id,
   }),
   person('faculty2@seed.cutm.test', 'Lipika Das', ['faculty'], { employeeId: 'E003', departmentId: department._id }),
+  person('dean@seed.cutm.test', 'Debasis Rath', ['dean', 'faculty'], {
+    employeeId: 'E004',
+    departmentId: department._id,
+    schoolId: engineering._id,
+  }),
   ...(passwordHash ? [person('admin@seed.cutm.test', 'Anil Admin', ['admin'])] : []),
 ];
 const students = Array.from({ length: 20 }, (_, i) => {

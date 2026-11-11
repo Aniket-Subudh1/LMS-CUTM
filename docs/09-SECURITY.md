@@ -15,9 +15,16 @@
 
 ✔ allowed · ◐ own records only · ○ read-only · — not allowed. "F" means faculty **assigned to that offering** (`teach`); "H" means HoD **of that offering's department** (`oversee`, read-only).
 
+**Deans and heads of department (M14, 12 Nov 2026).**
+- **Dean:** has every right the HoD column gives, read-only (○), for every department of the dean's school (`overseenDepartments` in `lib/auth/access.ts`), including the CE, attainment and engagement reports with a picker of the school's departments.
+- **HoD:** also *manages* their own department's offerings on the Offerings page: create them for the department's programmes, change their teachers, open and close them, and delete a draft. Each is checked with `managesDepartment`, and teacher changes are audited (`offering.faculty_changed`).
+- **Admin only:** everything else under administration — schools, users, settings, locks, exams, imports and the evaluation policy refresh.
+
 | Capability | Student | Faculty | HoD | Admin | Support |
 |---|---|---|---|---|---|
 | Departments, programs, outcome titles, baskets, curriculum, batches, terms | — | — | ○ | ✔ | — |
+| Schools, a department's school, a dean's school (M14) | — | — | — | ✔ | — |
+| Offerings: create, teachers, open/close, delete a draft (M14) | — | — | ◐ own department | ✔ | — |
 | Catalogue course: read (`/catalog`) | ○ (via offering Overview) | ○ | ○ | ✔ | — |
 | Catalogue course content: objectives, COs, CO-PO-PSO mapping, syllabus and PDF, books, session plan, mark reviewed | — | ◐ (as its coordinator, CRS-07) | — | ✔ | — |
 | Catalogue course details (code, title, credits, type, status), coordinator, replace with courseware content | — | — | — | ✔ | — |
@@ -81,7 +88,7 @@ Every exported DAL function and every action applies these filters; integration 
 
 | Data | Student (`learn`) | Faculty (`teach`) | HoD (`oversee`) | Admin |
 |---|---|---|---|---|
-| Offerings list | `_id ∈ enrollments(studentId = me, status active)` and offering `status ∈ {active, completed}` | `facultyIds ∋ me` | `departmentId = my departmentId` | all |
+| Offerings list | `_id ∈ enrollments(studentId = me, status active)` and offering `status ∈ {active, completed}` | `facultyIds ∋ me` | `departmentId ∈ overseenDepartments(me)`: a HoD's department, a dean's school's departments (M14) | all |
 | Lessons | `published = true` | all of the offering | all | all |
 | Assessments | `status ≠ draft` | all | all | all |
 | Submissions | `studentId = me` | offering's | offering's | all |

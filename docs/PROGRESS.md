@@ -36,6 +36,7 @@ The living record of the build. Agents append; humans sign validations. Newest l
 | M11 Hardening & launch | Not started | | Hosting: Q-12 |
 | M12 DSW look | Done — awaiting human validation. Committed on main, not pushed | | Owner request, 12 Nov 2026: the Devsomeware (DSW) site's look, dark and light; plan in the 12 Nov 2026 entry |
 | M13 Devsomeware branding | Done — awaiting human validation. Committed on main, not pushed | | Owner request, 12 Nov 2026: no CUTM name or logo in the product |
+| M14 Roles | In progress: M14a (schools, deans, HoD on Offerings) done; M14b (teaching assistants) next | | Plan in `docs/milestones/M14-roles.md` |
 
 ## 3. Open questions
 
@@ -123,7 +124,7 @@ Owner `@client` = Saneev Sir / CUTM; `@dev` = delivery team. "Blocks" names what
 | A-12 | A course belongs to exactly one program — **replaced by A-54 (15 Oct 2026)** | data model | Q-20 |
 | A-13 | Proctoring snapshots are deleted 90 days after results | M05 | Q-24 |
 | A-14 | A missed assessment counts as 0 in CE | M06 | Q-23 |
-| A-15 | HoD access is read-only oversight of their department | auth | — |
+| A-15 | HoD access is read-only oversight of their department — **changed 12 Nov 2026 (M14):** read-only inside a class, but a HoD sets up their department's offerings (ROL-02) | auth | — |
 | A-16 | Non-credit (0-0-0) courses have no evaluation policy, CO/PO or grade sheet; attendance = lesson completion (updated 15 Oct 2026) | M02, M06, M08 | Q-02, Q-45 |
 | A-17 | Multiple-select questions score all-or-nothing | M04 | — |
 | A-18 | Imported users receive an invitation email to set their own password | M00, M01 | Q-28 |
@@ -4256,4 +4257,77 @@ It took a screenshot of each, and I read every screenshot on contact sheets.
 - `npx eslint` on the changed files: exit 0.
 - `npm run build`: exit 0, no warnings.
 - The crawler and screenshots are in the session's scratchpad, not the repository.
+
+### 2026-11-12 · M14a · Schools, deans, heads who manage their department · Claude Code
+
+The first half of M14 (`docs/milestones/M14-roles.md`), ROL-01, ROL-02, ROL-03 and ROL-05. Teaching assistants (ROL-04) follow as M14b.
+
+**Created**
+- `lib/models/school.ts`: the `schools` collection (05 §3.2a)
+- `docs/milestones/M14-roles.md`
+
+**Changed**
+- **Roles and data:**
+  - `lib/schemas/common.ts`: `dean` in `ASSIGNABLE_ROLES`.
+  - `lib/format.ts`: "Dean".
+  - `lib/models/department.ts`: `schoolId` and its index.
+  - `lib/models/user.ts`: `schoolId`.
+  - `lib/auth/session.ts`: `Viewer.schoolId`.
+  - `tests/factories.ts`: `viewerOf` carries it.
+  - `scripts/sync-indexes.ts`: `School`.
+- **Access** (`lib/auth/access.ts`):
+  - `overseenDepartments`: a HoD's department, plus a dean's school's departments.
+  - `departmentScope`: the reports' department choices and filter — all, school or department.
+  - `managesDepartment`: admin, or the HoD of that department.
+  - `offeringAccess` now oversees through `overseenDepartments`.
+- **Every former HoD department check:**
+  - `lib/data/workspace.ts`: My courses, Home.
+  - `lib/data/live.ts`: today's classes.
+  - `lib/data/meetings.ts`: whom a dean may invite.
+  - `lib/data/engagement-views.ts` and `lib/data/marks.ts`: reports now use `departmentScope`; their `admin` flag becomes `scope`.
+  - `lib/data/attainment-views.ts`.
+  - `app/api/files/[...key]/route.ts`.
+  - `lib/data/courses.ts`, `app/(app)/catalog/page.tsx` and `app/(app)/courses/page.tsx`: the dean can read the catalogue and courses.
+  - `app/(app)/reports/{ce,engagement}/page.tsx`: the department picker and wording follow `scope`.
+  - `app/(app)/home/page.tsx`: oversight sections and quick actions for deans, and a Deans row under People.
+  - `components/app-nav.tsx`.
+- **Schools in the admin:**
+  - `app/(app)/admin/actions.ts`: `saveSchool`; `saveDepartment` takes and checks `schoolId`, and an empty one clears it.
+  - `lib/data/structure.ts`: `listSchools`, and the school's code on department rows.
+  - `app/(app)/admin/departments/page.tsx`: a Schools section, the add/edit school dialog, and a school field on departments.
+- **Deans on users:**
+  - `lib/schemas/structure.ts`: `schoolId` on `CreateUser` and `UpdateUserRoles`.
+  - `app/(app)/admin/users/actions.ts`: a dean needs an existing school; changing roles stores the school, keeps it while the user stays a dean, and clears it with the role. Audited with the roles.
+  - `lib/data/users.ts`: schools in the form options, and the school on the user page.
+  - `app/(app)/admin/users/page.tsx` and `app/(app)/admin/users/[id]/page.tsx`: the School fields.
+- **HoD on Offerings:**
+  - `app/(app)/admin/offerings/actions.ts`: `createOfferings`, `updateOfferingFaculty`, `setOfferingStatus` and `deleteOffering` admit `hod`, checked with `managesDepartment`. A teacher change is now audited (`offering.faculty_changed`).
+  - `lib/data/offerings.ts`: the list, tiles, batches, curriculum, terms and department faculty are scoped to a HoD's department, whatever the URL asks. Refreshing the evaluation policy stays admin-only.
+  - `app/(app)/admin/offerings/page.tsx`: no department picker for a HoD.
+  - `components/app-nav.tsx`: Offerings for `hod`.
+- `scripts/seed.ts`: the e2e seed puts CSE and MATH in school SOET, with `dean@seed.cutm.test` as its dean.
+- **Docs:** 01 §5 and new §7.15 (ROL-01 – ROL-05), 05 §3.1, §3.2 and new §3.2a, 08 §3 (nav by role), 09 §2 and §3; A-15 changed.
+
+**Not done**
+- Teaching assistants (M14b).
+- The CSV user import does not take a `dean` row; admins make a dean on the user's page.
+- Deans are not walked in the browser yet.
+
+**Assumptions**
+- A department need not be in a school.
+- A dean is read-only everywhere, like a HoD inside a class, and does not set up offerings (refused with FORBIDDEN).
+- A HoD's offerings are those of their department's programmes (A-56); Q-47 still applies.
+
+**Open questions** — none new.
+
+**Verification**
+- `npm run typecheck`: exit 0.
+- `npx eslint` on the changed files: exit 0.
+- `npm run test:integration`: 30 files, 366 tests passed before the new tests.
+- New tests:
+  - `tests/integration/access.test.ts`: a dean oversees the school only; `departmentScope` for admin, dean and HoD; `managesDepartment`.
+  - `tests/integration/offerings.test.ts`: a HoD creates for their own department and is refused another; changes teachers with an audit entry; is refused other departments' status changes and deletion; sees only their department's list and tiles. A dean is refused.
+  - `tests/integration/users.test.ts`: a dean needs an existing school, which is stored, audited, kept and cleared.
+  - `tests/integration/structure.test.ts`: schools — add, duplicate refused, a department put in and taken out, admins only.
+  - The four files pass: 84 tests.
 

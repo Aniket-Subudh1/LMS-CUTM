@@ -10,6 +10,7 @@ import { Course } from '@/lib/models/course';
 import { CurriculumEntry } from '@/lib/models/curriculum-entry';
 import { Department } from '@/lib/models/department';
 import { Program } from '@/lib/models/program';
+import { School } from '@/lib/models/school';
 import { Term } from '@/lib/models/term';
 import { pageSize } from '@/lib/schemas/common';
 import { OUTCOME_CODES, type BASKET_SCOPES } from '@/lib/schemas/structure';
@@ -37,16 +38,64 @@ export async function getStructureCounts(): Promise<{
   return { departments, programs, terms, batches, noDepartment };
 }
 
-export type DepartmentRow = { id: string; code: string; name: string; status: 'active' | 'archived' };
+export type DepartmentRow = {
+  id: string;
+  code: string;
+  name: string;
+  status: 'active' | 'archived';
+  // M14 (ROL-01).
+  schoolId: string | null;
+  schoolCode: string | null;
+};
 
 export async function listDepartments(page: number): Promise<{ rows: DepartmentRow[]; total: number }> {
   await requireViewer(['admin']);
   await db();
   const [docs, total] = await Promise.all([
-    Department.find({}, { code: 1, name: 1, status: 1 }).sort({ code: 1 }).skip(skip(page)).limit(pageSize).lean(),
+    Department.find({}, { code: 1, name: 1, status: 1, schoolId: 1 })
+      .sort({ code: 1 })
+      .skip(skip(page))
+      .limit(pageSize)
+      .lean(),
     Department.estimatedDocumentCount(),
   ]);
-  return { rows: docs.map((d) => ({ id: String(d._id), code: d.code, name: d.name, status: d.status })), total };
+  const schools = await School.find(
+    { _id: { $in: docs.flatMap((d) => (d.schoolId ? [d.schoolId] : [])) } },
+    { code: 1 },
+  ).lean();
+  const codeOf = new Map(schools.map((sc) => [String(sc._id), sc.code]));
+  return {
+    rows: docs.map((d) => ({
+      id: String(d._id),
+      code: d.code,
+      name: d.name,
+      status: d.status,
+      schoolId: d.schoolId ? String(d.schoolId) : null,
+      schoolCode: d.schoolId ? (codeOf.get(String(d.schoolId)) ?? null) : null,
+    })),
+    total,
+  };
+}
+
+export type SchoolRow = { id: string; code: string; name: string; status: 'active' | 'archived'; departments: number };
+
+// M14 (ROL-01): schools are few (a university has a handful), so the page lists them whole, up to 100.
+export async function listSchools(): Promise<SchoolRow[]> {
+  await requireViewer(['admin']);
+  await db();
+  const docs = await School.find({}, { code: 1, name: 1, status: 1 }).sort({ code: 1 }).limit(100).lean();
+  const counts = await Department.aggregate<{ _id: unknown; n: number }>([
+    { $match: { schoolId: { $in: docs.map((d) => d._id) } } },
+    { $group: { _id: '$schoolId', n: { $sum: 1 } } },
+  ]);
+  const countOf = new Map(counts.map((c) => [String(c._id), c.n]));
+  return docs.map((d) => ({
+    id: String(d._id),
+    code: d.code,
+    name: d.name,
+    status: d.status,
+    departments: countOf.get(String(d._id)) ?? 0,
+  }));
 }
 
 // Departments are few (dozens); the cap keeps a select bounded all the same.

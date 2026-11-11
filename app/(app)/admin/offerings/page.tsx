@@ -30,6 +30,7 @@ import {
   listTermsForSelect,
   type OfferingRow,
 } from '@/lib/data/offerings';
+import { requireViewer } from '@/lib/auth/session';
 import { listDepartmentsForSelect } from '@/lib/data/structure';
 import { NEED_LABEL, statusTone } from '@/lib/format';
 import { objectId, page as pageParam, pageSize } from '@/lib/schemas/common';
@@ -59,10 +60,13 @@ export default function OfferingsPage({ searchParams }: PageProps<'/admin/offeri
 
 async function Offerings({ searchParams }: { searchParams: PageProps<'/admin/offerings'>['searchParams'] }) {
   const { page, q, term, department, status, need, batch } = Search.parse(await searchParams);
+  // M14 (ROL-02): a head of department sets up their own department's offerings, so there is no department to pick.
+  const viewer = await requireViewer(['admin', 'hod']);
+  const admin = viewer.roles.includes('admin');
   const [{ rows, total }, terms, departments, stats] = await Promise.all([
     listOfferings(page, { q, termId: term, departmentId: department, status, need }),
     listTermsForSelect(),
-    listDepartmentsForSelect(),
+    admin ? listDepartmentsForSelect() : [],
     getOfferingStats(),
   ]);
   const query = Object.fromEntries(
@@ -96,14 +100,16 @@ async function Offerings({ searchParams }: { searchParams: PageProps<'/admin/off
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        <NativeSelect name="department" aria-label="Department" defaultValue={department ?? ''} className="max-w-60">
-          <NativeSelectOption value="">All departments</NativeSelectOption>
-          {departments.map((d) => (
-            <NativeSelectOption key={d.id} value={d.id}>
-              {d.label}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+        {admin && (
+          <NativeSelect name="department" aria-label="Department" defaultValue={department ?? ''} className="max-w-60">
+            <NativeSelectOption value="">All departments</NativeSelectOption>
+            {departments.map((d) => (
+              <NativeSelectOption key={d.id} value={d.id}>
+                {d.label}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        )}
         <NativeSelect name="status" aria-label="Status" defaultValue={status ?? ''}>
           <NativeSelectOption value="">Any status</NativeSelectOption>
           {OFFERING_STATUSES.map((s) => (

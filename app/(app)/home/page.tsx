@@ -93,7 +93,7 @@ async function Home() {
       has('student') ? listContinueLearning() : [],
       has('faculty') ? listPlanRequests() : [],
       unreadCount(),
-      has('student') || has('faculty') || has('hod') || has('admin') ? listTodaysLiveSessions() : [],
+      has('student') || has('faculty') || has('dean') || has('hod') || has('admin') ? listTodaysLiveSessions() : [],
       has('student') ? listDueSoon() : [],
       has('faculty') ? listToGrade() : [],
       getHomeEngagement(),
@@ -145,7 +145,8 @@ async function Home() {
   const actions = quickActions(viewer, { teaching, today, continueLearning });
   const tiles = summary ? kpis(summary, { teaching, toGrade, dueSoon: dueSoon.length }) : [];
   // Admins have nothing of their own to act on here; everyone else hears when they are caught up.
-  const attends = has('student') || has('faculty') || has('hod');
+  const oversees = has('dean') || has('hod');
+  const attends = has('student') || has('faculty') || oversees;
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
@@ -159,17 +160,17 @@ async function Home() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid min-w-0 gap-4">
           {tiles.length > 0 && <Tiles tiles={tiles} />}
-          {(attends || attention.length > 0) && <NeedsAttention rows={attention} hod={has('hod')} />}
+          {(attends || attention.length > 0) && <NeedsAttention rows={attention} hod={oversees} />}
           {continueLearning.length > 0 && <ContinueLearning rows={continueLearning} />}
           {teaching.length > 0 && <YourCourses rows={teaching} />}
-          {has('hod') && <DepartmentLow rows={engagement.department} />}
+          {oversees && <DepartmentLow rows={engagement.department} />}
           {offerings && offerings.rows.length > 0 && (
             <OfferingList rows={offerings.rows.slice(0, 3)} total={offerings.total} admin={has('admin')} />
           )}
           {summary?.admin?.readiness && <ReadinessChart readiness={summary.admin.readiness} />}
         </div>
         <div className="grid min-w-0 gap-4">
-          {(attends || today.length > 0) && <Today rows={today} hod={has('hod') && !has('faculty')} />}
+          {(attends || today.length > 0) && <Today rows={today} hod={oversees && !has('faculty')} />}
           <Notifications unread={unread} />
           {summary?.admin && <People admin={summary.admin} />}
           {summary?.admin?.readiness && <NeedsSettingUp readiness={summary.admin.readiness} />}
@@ -236,14 +237,18 @@ function quickActions(
       { label: 'My results', icon: MedalIcon, href: '/results' },
     );
   }
-  if (viewer.roles.includes('hod')) {
+  if (viewer.roles.some((r) => r === 'dean' || r === 'hod')) {
     actions.push(
       { label: 'Engagement report', icon: ChartBarIcon, href: '/reports/engagement' },
       { label: 'Continuous evaluation', icon: ClipboardTextIcon, href: '/reports/ce' },
-      { label: 'Department courses', icon: BooksIcon, href: '/courses' },
+      {
+        label: viewer.roles.includes('hod') ? 'Department courses' : 'School courses',
+        icon: BooksIcon,
+        href: '/courses',
+      },
     );
   }
-  if (viewer.roles.some((r) => r === 'faculty' || r === 'hod')) {
+  if (viewer.roles.some((r) => r === 'faculty' || r === 'dean' || r === 'hod')) {
     actions.push({ label: 'New meeting', icon: UsersThreeIcon, href: '/meetings?new=meeting' });
   }
   if (viewer.roles.includes('admin')) {
@@ -456,7 +461,7 @@ function DepartmentLow({ rows }: { rows: EngagementCourse[] }) {
   return (
     <Card
       title="Most students with low engagement"
-      description="Your department's courses, from last night's scores."
+      description="The courses you oversee, from last night's scores."
       more={{ href: '/reports/engagement', label: 'Engagement report' }}
     >
       {rows.length === 0 ? (
@@ -858,6 +863,7 @@ function NeedsSettingUp({ readiness }: { readiness: Readiness }) {
 const PEOPLE: { role: Role; label: string }[] = [
   { role: 'student', label: 'Students' },
   { role: 'faculty', label: 'Faculty' },
+  { role: 'dean', label: 'Deans' },
   { role: 'hod', label: 'Heads of department' },
   { role: 'admin', label: 'Administrators' },
   { role: 'support', label: 'Support' },

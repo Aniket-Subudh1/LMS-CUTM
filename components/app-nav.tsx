@@ -31,13 +31,13 @@ const NAV: { label: string; foot?: true; items: Item[] }[] = [
     label: 'Menu',
     items: [
       { href: '/home', label: 'Dashboard', icon: 'dashboard', roles: [...ASSIGNABLE_ROLES] },
-      { href: '/courses', label: 'My courses', icon: 'courses', roles: ['student', 'faculty', 'hod', 'admin'] },
+      { href: '/courses', label: 'My courses', icon: 'courses', roles: ['student', 'faculty', 'dean', 'hod', 'admin'] },
       // M06 (DSH-02): internal marks across a department's courses; M09 adds attainment and M10 engagement, as tabs.
-      { href: '/reports', label: 'Reports', icon: 'reports', roles: ['hod', 'admin'] },
-      { href: '/catalog', label: 'Course catalogue', icon: 'catalog', roles: ['faculty', 'hod', 'admin'] },
+      { href: '/reports', label: 'Reports', icon: 'reports', roles: ['dean', 'hod', 'admin'] },
+      { href: '/catalog', label: 'Course catalogue', icon: 'catalog', roles: ['faculty', 'dean', 'hod', 'admin'] },
       // M04b (TP-02): standalone tests, and those a share link let anyone into (a candidate's whole LMS).
       { href: '/tests', label: 'Tests', icon: 'tests' },
-      { href: '/meetings', label: 'Meetings', icon: 'meetings', roles: ['student', 'faculty', 'hod', 'admin'] },
+      { href: '/meetings', label: 'Meetings', icon: 'meetings', roles: ['student', 'faculty', 'dean', 'hod', 'admin'] },
       // M08 (DSH-07): a student's published grade sheets.
       { href: '/results', label: 'Results', icon: 'results', roles: ['student'] },
       { href: '/notifications', label: 'Notifications', icon: 'notifications' },
@@ -57,7 +57,8 @@ const NAV: { label: string; foot?: true; items: Item[] }[] = [
           { href: '/admin/terms', label: 'Terms', icon: 'terms' },
         ],
       },
-      { href: '/admin/offerings', label: 'Offerings', icon: 'offerings', roles: ['admin'] },
+      // M14 (ROL-02): a head of department sets up their department's offerings.
+      { href: '/admin/offerings', label: 'Offerings', icon: 'offerings', roles: ['admin', 'hod'] },
       { href: '/admin/imports', label: 'Imports', icon: 'imports', roles: ['admin'] },
       // M08: locks, the exam section's file and grade sheets, a batch at a time.
       { href: '/admin/exams', label: 'Exams', icon: 'exams', roles: ['admin'] },
@@ -99,9 +100,7 @@ function SignOut() {
   const { pending } = useFormStatus();
   return (
     <SidebarMenuButton type="submit" disabled={pending} tooltip="Sign out" className={BUTTON}>
-      <span className={CHIP}>
-        {pending ? <CircleNotchIcon className="animate-spin" /> : <SignOutIcon />}
-      </span>
+      <span className={CHIP}>{pending ? <CircleNotchIcon className="animate-spin" /> : <SignOutIcon />}</span>
       <span>Sign out</span>
     </SidebarMenuButton>
   );

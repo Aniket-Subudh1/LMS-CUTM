@@ -32,7 +32,7 @@ export default function CoursesPage({ searchParams }: PageProps<'/courses'>) {
 }
 
 async function Courses({ searchParams }: { searchParams: PageProps<'/courses'>['searchParams'] }) {
-  const viewer = await requireViewer(['admin', 'hod', 'faculty', 'student']);
+  const viewer = await requireViewer(['admin', 'dean', 'hod', 'faculty', 'student']);
   const { page, q, term, department } = Search.parse(await searchParams);
   const isAdmin = viewer.roles.includes('admin');
   const [{ rows, total }, terms, departments] = await Promise.all([

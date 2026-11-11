@@ -1,7 +1,7 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { Types, type QueryFilter } from 'mongoose';
-import { offeringAccess } from '@/lib/auth/access';
+import { departmentScope, offeringAccess, type DepartmentScope } from '@/lib/auth/access';
 import { requireViewer } from '@/lib/auth/session';
 import { escapeRegex } from '@/lib/data/courses';
 import { classesOf, gradedAttempts, policyOf } from '@/lib/data/internal-marks';
@@ -10,7 +10,6 @@ import { countedAttempt } from '@/lib/domain/attempts';
 import { RUBRICS, reviewAverages, rubricMax, type RubricCriteria } from '@/lib/domain/evaluation';
 import { CRITERION_LABEL, PART_LABEL } from '@/lib/format';
 import { Assessment } from '@/lib/models/assessment';
-import { Department } from '@/lib/models/department';
 import { Enrollment } from '@/lib/models/enrollment';
 import { InternalMark, type InternalMarkDoc } from '@/lib/models/internal-mark';
 import { Offering, type OfferingDoc } from '@/lib/models/offering';
@@ -385,7 +384,8 @@ export async function getMyMarks(offeringId: string): Promise<MyMarks> {
 }
 
 export type CeReport = {
-  admin: boolean;
+  // M14 (ROL-03): every department (admin), a school's (dean) or one (head of department).
+  scope: DepartmentScope['scope'];
   terms: { id: string; label: string }[];
   termId: string | null;
   departments: { id: string; label: string }[];
@@ -427,39 +427,33 @@ const totalsBy = (offeringIds: Types.ObjectId[], perOffering: boolean) =>
 // M06 T4 (DSH-02, M5): internal marks across a term's credit offerings — a head of department's own department, or
 // any for an admin. Ten offerings a page; the tiles count the whole selection (A-80).
 export async function getCeReport(filter: { termId?: string; departmentId?: string }, page: number): Promise<CeReport> {
-  const viewer = await requireViewer(['hod', 'admin']);
-  const admin = viewer.roles.includes('admin');
+  const viewer = await requireViewer(['dean', 'hod', 'admin']);
   await db();
-  const [terms, departments] = await Promise.all([
+  const [terms, scope] = await Promise.all([
     Term.find({}, { code: 1, name: 1, status: 1 }).sort({ code: -1 }).limit(100).lean(),
-    admin ? Department.find({}, { code: 1, name: 1 }).sort({ code: 1 }).limit(200).lean() : [],
+    departmentScope(viewer, filter.departmentId),
   ]);
   const termId =
     terms.find((t) => String(t._id) === filter.termId)?._id ??
     terms.find((t) => t.status === 'current')?._id ??
     terms[0]?._id ??
     null;
-  const departmentId = admin
-    ? (departments.find((d) => String(d._id) === filter.departmentId)?._id ?? null)
-    : viewer.departmentId
-      ? new Types.ObjectId(viewer.departmentId)
-      : null;
   const base = {
-    admin,
+    scope: scope.scope,
     terms: terms.map((t) => ({ id: String(t._id), label: `${t.code} · ${t.name}` })),
     termId: termId ? String(termId) : null,
-    departments: departments.map((d) => ({ id: String(d._id), label: `${d.code} · ${d.name}` })),
-    departmentId: departmentId ? String(departmentId) : null,
+    departments: scope.departments,
+    departmentId: scope.departmentId ? String(scope.departmentId) : null,
   };
-  // A head of department without a department oversees none.
-  if (!termId || (!admin && !departmentId)) {
+  // A head of department without a department, or a dean whose school has none, oversees nothing.
+  if (!termId || !scope.filter) {
     return { ...base, totals: { offerings: 0, students: 0, averagePct: null, dropping: 0 }, rows: [], total: 0 };
   }
   const query: QueryFilter<OfferingDoc> = {
     termId,
     category: 'ugc',
     status: { $ne: 'draft' },
-    ...(departmentId ? { departmentId } : {}),
+    ...scope.filter,
   };
   // One term's credit offerings, the department's or the university's (index { departmentId, termId } / { termId, status }).
   const [ids, offerings] = await Promise.all([

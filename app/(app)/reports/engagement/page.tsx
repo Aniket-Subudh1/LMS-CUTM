@@ -41,7 +41,7 @@ async function Report({ searchParams }: { searchParams: PageProps<'/reports/enga
   const report = await getEngagementReport({ termId: term, departmentId: department, category }, page);
   const query = {
     ...(report.termId ? { term: report.termId } : {}),
-    ...(report.admin && report.departmentId ? { department: report.departmentId } : {}),
+    ...(report.scope !== 'department' && report.departmentId ? { department: report.departmentId } : {}),
     ...(report.category ? { category: report.category } : {}),
   };
   const { totals } = report;
@@ -70,7 +70,7 @@ async function Report({ searchParams }: { searchParams: PageProps<'/reports/enga
     <PageHeader
       icon={<PageIcon name="engagement" />}
       title="Engagement"
-      description={`How much the students of ${report.admin ? 'every department’s' : 'your department’s'} courses are studying, from last night's scores.`}
+      description={`How much the students of ${{ all: 'every department’s', school: 'your school’s', department: 'your department’s' }[report.scope]} courses are studying, from last night's scores.`}
     >
       <FilterForm action="/reports/engagement">
         <NativeSelect name="term" aria-label="Term" defaultValue={report.termId ?? ''}>
@@ -85,7 +85,7 @@ async function Report({ searchParams }: { searchParams: PageProps<'/reports/enga
           <NativeSelectOption value="ugc">Credit courses</NativeSelectOption>
           <NativeSelectOption value="skill">Non-credit courses</NativeSelectOption>
         </NativeSelect>
-        {report.admin && (
+        {report.scope !== 'department' && (
           <NativeSelect
             name="department"
             aria-label="Department"
@@ -125,7 +125,7 @@ async function Report({ searchParams }: { searchParams: PageProps<'/reports/enga
         query={query}
         path="/reports/engagement"
         empty={
-          report.admin || report.departmentId
+          report.scope !== 'department' || report.departmentId
             ? 'No course in this term has started yet.'
             : 'Your account has no department, so there is nothing to show. Ask an administrator to set it.'
         }

@@ -7,6 +7,7 @@ import {
   saveDepartment,
   saveProgram,
   saveProgramOutcomes,
+  saveSchool,
   saveTerm,
 } from '@/app/(app)/admin/actions';
 import { db } from '@/lib/db';
@@ -18,6 +19,7 @@ import { CurriculumEntry } from '@/lib/models/curriculum-entry';
 import { Department } from '@/lib/models/department';
 import { Offering } from '@/lib/models/offering';
 import { Program } from '@/lib/models/program';
+import { School } from '@/lib/models/school';
 import { Term } from '@/lib/models/term';
 import { form, makeCourse, makeOffering, makeProgram, makeUser, newId, signInAs } from '../factories';
 import { switchBrowser } from '../next-request';
@@ -393,5 +395,44 @@ describe('reads', () => {
     await asAdmin();
     await expect(getProgram('nope')).rejects.toThrow(NOT_FOUND);
     await expect(getProgram(String(newId()))).rejects.toThrow(NOT_FOUND);
+  });
+});
+
+// M14 (ROL-01): schools group departments.
+describe('schools', () => {
+  it('lets an admin add a school, refuses a duplicate code, and puts a department in it or takes it out', async () => {
+    await asAdmin();
+    const code = `S${newId().toHexString().slice(-6)}`.toUpperCase();
+    expect(await saveSchool(form({ code, name: 'School of Engineering', status: 'active' }))).toMatchObject({
+      ok: true,
+    });
+    expect(await saveSchool(form({ code, name: 'Again', status: 'active' }))).toMatchObject({
+      ok: false,
+      code: 'CONFLICT',
+    });
+    const school = await School.findOne({ code }).lean();
+    const dcode = `D${newId().toHexString().slice(-6)}`.toUpperCase();
+    expect(
+      await saveDepartment(form({ code: dcode, name: 'Physics', status: 'active', schoolId: String(school?._id) })),
+    ).toMatchObject({ ok: true });
+    const department = await Department.findOne({ code: dcode }).lean();
+    expect(department?.schoolId).toEqual(school?._id);
+    expect(
+      await saveDepartment(
+        form({ id: String(department?._id), code: dcode, name: 'Physics', status: 'active', schoolId: '' }),
+      ),
+    ).toMatchObject({ ok: true });
+    expect((await Department.findById(department?._id).lean())?.schoolId).toBeNull();
+    expect(
+      await saveDepartment(form({ code: `${dcode}X`, name: 'X', status: 'active', schoolId: String(newId()) })),
+    ).toMatchObject({ ok: false, code: 'VALIDATION' });
+  });
+
+  it('is for admins only', async () => {
+    await signInAs(await makeUser({ roles: ['faculty', 'hod'] }));
+    expect(await saveSchool(form({ code: 'NOPE', name: 'Nope', status: 'active' }))).toMatchObject({
+      ok: false,
+      code: 'FORBIDDEN',
+    });
   });
 });

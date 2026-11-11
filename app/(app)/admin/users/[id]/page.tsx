@@ -3,15 +3,16 @@ import type { Metadata } from 'next';
 import { PencilSimpleIcon, ProhibitIcon, SignOutIcon } from '@phosphor-icons/react/ssr';
 import Loading from '../../../loading';
 import { revokeUserSessions, sendResetLink, setUserStatus, updateUserRoles } from '../actions';
-import { ActionForm, FieldErrors } from '@/components/action-form';
+import { ActionForm, Field, FieldErrors } from '@/components/action-form';
 import { FormDialog } from '@/components/form-dialog';
 import { PageHeader } from '@/components/page-header';
 import { PageIcon } from '@/components/page-icon';
 import { Fact, Section } from '@/components/section';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { requireViewer } from '@/lib/auth/session';
-import { getUserDetail, type UserDetail } from '@/lib/data/users';
+import { getUserDetail, getUserFormOptions, type UserDetail } from '@/lib/data/users';
 import { formatDateTime, ROLE_LABEL, statusTone } from '@/lib/format';
 import { ASSIGNABLE_ROLES } from '@/lib/schemas/common';
 
@@ -29,11 +30,13 @@ async function User({ params }: { params: PageProps<'/admin/users/[id]'>['params
   const viewer = await requireViewer(['admin', 'support']);
   const user = await getUserDetail((await params).id);
   const isAdmin = viewer.roles.includes('admin');
+  const schools = isAdmin ? (await getUserFormOptions()).schools : [];
   const facts: [string, string | null][] = [
     ['Email', user.email],
     ['Roll number', user.rollNo],
     ['Employee id', user.employeeId],
     ['Department', user.department],
+    ['School', user.school],
     ['Programme', user.program],
     ['Batch', user.batch],
     ['Section', user.section],
@@ -58,7 +61,7 @@ async function User({ params }: { params: PageProps<'/admin/users/[id]'>['params
             ))}
         </dl>
         {user.roles.includes('student') && <Enrollments enrollments={user.enrollments} />}
-        <Access user={user} isAdmin={isAdmin} />
+        <Access user={user} isAdmin={isAdmin} schools={schools} />
       </div>
     </>
   );
@@ -112,7 +115,15 @@ function AccessCard({
   );
 }
 
-function Access({ user, isAdmin }: { user: UserDetail; isAdmin: boolean }) {
+function Access({
+  user,
+  isAdmin,
+  schools,
+}: {
+  user: UserDetail;
+  isAdmin: boolean;
+  schools: { id: string; label: string }[];
+}) {
   const disabled = user.status === 'disabled';
   return (
     <Section
@@ -152,7 +163,7 @@ function Access({ user, isAdmin }: { user: UserDetail; isAdmin: boolean }) {
                 }
                 icon={<PageIcon name="badge" className="size-8" />}
                 title={`Roles of ${user.name}`}
-                description="A student needs a batch and a head of department needs a department."
+                description="A student needs a batch, a head of department a department and a dean a school."
                 action={updateUserRoles}
                 submitLabel="Save roles"
                 successMessage="Roles saved."
@@ -179,6 +190,16 @@ function Access({ user, isAdmin }: { user: UserDetail; isAdmin: boolean }) {
                   </div>
                   <FieldErrors name="roles[]" />
                 </fieldset>
+                <Field name="schoolId" label="School" hint="For a dean: the school whose departments they oversee.">
+                  <NativeSelect name="schoolId" defaultValue={user.schoolId ?? ''} className="w-full">
+                    <NativeSelectOption value="">None</NativeSelectOption>
+                    {schools.map((sc) => (
+                      <NativeSelectOption key={sc.id} value={sc.id}>
+                        {sc.label}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Field>
               </FormDialog>
             </AccessCard>
             <AccessCard

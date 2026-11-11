@@ -28,6 +28,7 @@ import { Project } from '@/lib/models/project';
 import { ProjectReview } from '@/lib/models/project-review';
 import { ProjectTask } from '@/lib/models/project-task';
 import { RubricMark } from '@/lib/models/rubric-mark';
+import { School } from '@/lib/models/school';
 import { Setting } from '@/lib/models/setting';
 import { Submission } from '@/lib/models/submission';
 import { SyncRun } from '@/lib/models/sync-run';
@@ -43,6 +44,7 @@ const models = [
   User,
   AuditLog,
   Department,
+  School,
   Program,
   Batch,
   Term,

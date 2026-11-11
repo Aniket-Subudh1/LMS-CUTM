@@ -57,7 +57,8 @@ A user has one or more roles (`roles: Role[]`). A head of department usually als
 | Role | Who | What they do in the LMS |
 |---|---|---|
 | `admin` | University LMS administrators | Configure programs, the course catalogue and its imports, the evaluation policy, users, terms, offerings, integrations, settings; see everything; unlock marks with a reason |
-| `hod` | Program / department head (SRS: Recommended) | Read-only oversight of every offering in their department: attainment, CE, engagement, projects |
+| `dean` | Head of a school, a group of departments (M14, owner request of 12 Nov 2026) | Read-only oversight of every offering of every department in the school, as a HoD has for one department; the reports with a picker of the school's departments |
+| `hod` | Program / department head (SRS: Recommended) | Read-only oversight of every offering in their department: attainment, CE, engagement, projects. Since M14 also sets up the department's offerings: creates them, changes their teachers, opens and closes them |
 | `faculty` | Teachers | Course plan and calendar, content, live classes, attendance, assessments, grading, records, projects (as project manager), CE review, CO tagging. A faculty member who is a course's **coordinator** also edits that catalogue course (CRS-07) |
 | `student` | Learners | Attend live or recorded lectures, submit records/assignments, take quizzes and lab tests, work on projects, see own results and grade sheet |
 | `support` | Vendor-side support executive (SUP-01) | Find users, reset passwords, see a student's enrollments and submission statuses (not answers or marks edits) |
@@ -253,6 +254,16 @@ Priority: **Must** = stated in the call · **Should** = strongly implied · **Co
 | TP-10 | AI drafts questions and suggests grade bands; a person confirms | Should | M04b | Build |
 | TP-11 | Results: release rules, answers and explanations, section and CO breakdowns, recommendation bands, rank, percentile, leaderboard, item analysis, similarity flag | Must | M04b | Build |
 | TP-12 | Scorecards, certificates and per-attempt PDF reports; Excel exports | Should | M04b | Build |
+
+### 7.15 Roles (owner request, Aniket, 12 Nov 2026 — M14)
+
+| ID | Requirement | Priority | Milestone | Status |
+|---|---|---|---|---|
+| ROL-01 | Schools group departments; a dean oversees every department of the school | Must | M14 | Build |
+| ROL-02 | A head of department manages the department's offerings (create, teachers, open/close, delete a draft) | Must | M14 | Build |
+| ROL-03 | Reports narrowed to what the viewer oversees: all (admin), a school (dean), a department (HoD) | Must | M14 | Build |
+| ROL-04 | Teaching assistants per offering: the class's day-to-day work, without its set-up or marks release | Must | M14 | Build |
+| ROL-05 | Unlocking marks stays admin-only, with a reason | Must | M14 | Rule (unchanged) |
 
 ## 8. Glossary
 

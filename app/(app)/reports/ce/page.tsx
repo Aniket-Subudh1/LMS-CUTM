@@ -39,7 +39,7 @@ async function CeReport({ searchParams }: { searchParams: PageProps<'/reports/ce
   // The page links keep the term, and an admin's department.
   const query = {
     ...(report.termId ? { term: report.termId } : {}),
-    ...(report.admin && report.departmentId ? { department: report.departmentId } : {}),
+    ...(report.scope !== 'department' && report.departmentId ? { department: report.departmentId } : {}),
   };
   const { totals } = report;
   const tiles: { icon: ReactNode; value: string; label: string; tone?: string }[] = [
@@ -61,7 +61,7 @@ async function CeReport({ searchParams }: { searchParams: PageProps<'/reports/ce
     <PageHeader
       icon={<PageIcon name="marks" />}
       title="Continuous evaluation"
-      description={`Internal marks of ${report.admin ? 'every department’s' : 'your department’s'} credit courses, from published results, attendance and rubrics.`}
+      description={`Internal marks of ${{ all: 'every department’s', school: 'your school’s', department: 'your department’s' }[report.scope]} credit courses, from published results, attendance and rubrics.`}
     >
       <FilterForm action="/reports/ce">
         <NativeSelect name="term" aria-label="Term" defaultValue={report.termId ?? ''}>
@@ -71,7 +71,7 @@ async function CeReport({ searchParams }: { searchParams: PageProps<'/reports/ce
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        {report.admin && (
+        {report.scope !== 'department' && (
           <NativeSelect
             name="department"
             aria-label="Department"
@@ -170,7 +170,7 @@ async function CeReport({ searchParams }: { searchParams: PageProps<'/reports/ce
         query={query}
         path="/reports/ce"
         empty={
-          report.admin || report.departmentId
+          report.scope !== 'department' || report.departmentId
             ? 'No credit course in this term has started yet.'
             : 'Your account has no department, so there is nothing to show. Ask an administrator to set it.'
         }

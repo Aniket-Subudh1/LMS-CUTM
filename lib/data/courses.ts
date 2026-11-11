@@ -28,7 +28,7 @@ import { OUTCOME_CODES } from '@/lib/schemas/structure';
 type OutcomeCode = (typeof OUTCOME_CODES)[number];
 type Status = 'draft' | 'active' | 'archived';
 // The catalogue is for staff (09 §3); students see a course through their offering's Overview.
-const STAFF = ['admin', 'hod', 'faculty'] as const;
+const STAFF = ['admin', 'dean', 'hod', 'faculty'] as const;
 
 async function readProgramOptions() {
   'use cache';

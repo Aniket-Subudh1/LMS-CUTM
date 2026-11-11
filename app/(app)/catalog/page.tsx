@@ -50,7 +50,7 @@ export default function CatalogPage({ searchParams }: PageProps<'/catalog'>) {
 
 async function Catalog({ searchParams }: { searchParams: PageProps<'/catalog'>['searchParams'] }) {
   const search = Search.parse(await searchParams);
-  const viewer = await requireViewer(['admin', 'hod', 'faculty']);
+  const viewer = await requireViewer(['admin', 'dean', 'hod', 'faculty']);
   const isAdmin = viewer.roles.includes('admin');
   const [{ rows, total }, programmes, stats] = await Promise.all([
     listCatalog(search.page, {

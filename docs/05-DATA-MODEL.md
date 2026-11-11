@@ -44,23 +44,27 @@ questionBank (M04b): courses' banks and staff's own banks ── drawn into subm
 |---|---|---|
 | name | S | required, trimmed, ≤ 120 |
 | email | S | required, lowercase, unique |
-| roles | [S] | required, 1–3 of `admin hod faculty student support`; or exactly `['candidate']` (M04b, TP-03: an outside person a guests link let in — no password, signs in with an email code, sees only their tests; never assigned by an admin, `ASSIGNABLE_ROLES`) |
+| roles | [S] | required, 1–3 of `admin dean hod faculty student support` (`dean` since M14); or exactly `['candidate']` (M04b, TP-03: an outside person a guests link let in — no password, signs in with an email code, sees only their tests; never assigned by an admin, `ASSIGNABLE_ROLES`) |
 | status | S | `invited` (default) · `active` · `disabled` |
 | passwordHash | S? | `select: false`; absent until the invitation is accepted, and always for a candidate |
 | sessionVersion | N | default 1; incremented on password change, reset, "sign out everywhere", disable |
 | rollNo | S? | students; unique when present |
 | employeeId | S? | staff; unique when present |
 | departmentId | Id? | faculty, hod |
+| schoolId | Id? | dean (M14, ROL-01) |
 | programId, batchId | Id? | students |
 | section | S? | students, ≤ 10 |
 | github | `{ login: S, id: N, linkedAt: D }?` | set by the OAuth link (M07) |
 | lastLoginAt | D? | |
 
 Indexes: `{ email: 1 }` unique · `{ rollNo: 1 }` unique partial (`rollNo` is string) · `{ employeeId: 1 }` unique partial · `{ 'github.id': 1 }` unique partial · `{ batchId: 1, section: 1 }` · `{ roles: 1, status: 1 }` · `{ departmentId: 1, roles: 1, name: 1 }` (the offering dialogs' faculty picker, M01b) · text `{ name: 'text', email: 'text', rollNo: 'text' }`.
-Invariants: a student has `programId` and `batchId`; an `hod` has `departmentId`. Users are never deleted (`disabled`).
+Invariants: a student has `programId` and `batchId`; an `hod` has `departmentId`; a `dean` has `schoolId` (M14). Users are never deleted (`disabled`).
 
 ### 3.2 `departments`
-`code` S (uppercase, ≤ 10, unique) · `name` S (≤ 120) · `status` `active|archived`. Index: `{ code: 1 }` unique.
+`code` S (uppercase, ≤ 10, unique) · `name` S (≤ 120) · `status` `active|archived` · `schoolId` Id? (M14, ROL-01; default null — a department need not be in a school). Indexes: `{ code: 1 }` unique · `{ schoolId: 1 }` (a dean's departments).
+
+### 3.2a `schools` (M14, ROL-01)
+`code` S (uppercase, ≤ 10, unique) · `name` S (≤ 120) · `status` `active|archived`. Index: `{ code: 1 }` unique. A school groups departments; its dean (`users.schoolId`) oversees them. Schools are few: lists read at most 100.
 
 ### 3.3 `programs`
 | Field | Type | Rules |

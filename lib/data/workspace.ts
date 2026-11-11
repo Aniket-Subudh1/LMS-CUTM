@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { Types } from 'mongoose';
-import { offeringAccess, type OfferingAccess } from '@/lib/auth/access';
+import { offeringAccess, overseenDepartments, type OfferingAccess } from '@/lib/auth/access';
 import { requireViewer, type Viewer } from '@/lib/auth/session';
 import { db } from '@/lib/db';
 import { escapeRegex } from '@/lib/data/courses';
@@ -61,21 +61,19 @@ export type MyOfferingRow = {
     | { as: 'teacher'; students: number; planPublished: boolean };
 };
 
-// Offerings the viewer teaches or, as a head of department, oversees.
-function teachingScope(viewer: Viewer) {
-  return [
-    { facultyIds: viewer.id },
-    ...(viewer.roles.includes('hod') && viewer.departmentId ? [{ departmentId: viewer.departmentId }] : []),
-  ];
+// Offerings the viewer teaches or, as a head of department or a dean, oversees (M14).
+async function teachingScope(viewer: Viewer) {
+  const overseen = await overseenDepartments(viewer);
+  return [{ facultyIds: viewer.id }, ...(overseen.length > 0 ? [{ departmentId: { $in: overseen } }] : [])];
 }
 
-// Admin sees every offering; faculty theirs; a head of department their department's; a student the active or
+// Admin sees every offering; faculty theirs; a head of department or a dean those they oversee; a student the active or
 // completed offerings they are enrolled in (09 §3). The same rules decide who may open a workspace.
 async function offeringScope(viewer: Viewer) {
   if (viewer.roles.includes('admin')) return {};
   return {
     $or: [
-      ...teachingScope(viewer),
+      ...(await teachingScope(viewer)),
       ...(viewer.roles.includes('student')
         ? [
             {
@@ -92,9 +90,9 @@ export async function listMyOfferings(
   page: number,
   filters: { q?: string; termId?: string; departmentId?: string },
 ): Promise<{ rows: MyOfferingRow[]; total: number }> {
-  const viewer = await requireViewer(['admin', 'hod', 'faculty', 'student']);
+  const viewer = await requireViewer(['admin', 'dean', 'hod', 'faculty', 'student']);
   await db();
-  const scope = await offeringScope(viewer);
+  const [scope, overseen] = await Promise.all([offeringScope(viewer), overseenDepartments(viewer)]);
   const q = filters.q?.trim();
   const filter = {
     ...scope,
@@ -126,7 +124,7 @@ export async function listMyOfferings(
   const learns = (o: (typeof docs)[number]) =>
     !viewer.roles.includes('admin') &&
     !o.facultyIds.some((id) => id.equals(viewer.id)) &&
-    !(viewer.roles.includes('hod') && viewer.departmentId !== null && o.departmentId.equals(viewer.departmentId));
+    !overseen.some((id) => id.equals(o.departmentId));
   const learnIds = docs.filter(learns).map((o) => o._id);
   const teachIds = docs.filter((o) => !learns(o)).map((o) => o._id);
   const [terms, faculty, courses, students, planned, lessons, completed] = await Promise.all([
@@ -230,12 +228,12 @@ export async function getHomeSummary(): Promise<HomeSummary> {
   const viewer = await requireViewer();
   await db();
   const isAdmin = viewer.roles.includes('admin');
-  const learns = viewer.roles.some((r) => r === 'hod' || r === 'faculty' || r === 'student');
-  const teaches = viewer.roles.some((r) => r === 'hod' || r === 'faculty');
+  const learns = viewer.roles.some((r) => r === 'dean' || r === 'hod' || r === 'faculty' || r === 'student');
+  const teaches = viewer.roles.some((r) => r === 'dean' || r === 'hod' || r === 'faculty');
   const [myOfferings, enrolments, student, toGrade, admin] = await Promise.all([
     !isAdmin && learns ? Offering.countDocuments(await offeringScope(viewer)) : null,
     teaches
-      ? Offering.find({ $or: teachingScope(viewer) }, { _id: 1 })
+      ? Offering.find({ $or: await teachingScope(viewer) }, { _id: 1 })
           .lean()
           .then((taught) =>
             Enrollment.countDocuments({ offeringId: { $in: taught.map((o) => o._id) }, status: 'active' }),
@@ -306,7 +304,8 @@ async function adminSummary(): Promise<NonNullable<HomeSummary['admin']>> {
       .then((current) => current ?? Term.findOne({}, { code: 1 }).sort({ code: -1 }).lean()),
   ]);
   // Each a count on the { roles, status } index.
-  const [admin, hod, faculty, student, support, candidate] = await Promise.all(
+  // In ROLES order.
+  const [admin, dean, hod, faculty, student, support, candidate] = await Promise.all(
     ROLES.map((role) => User.countDocuments({ roles: role, status: 'active' })),
   );
   return {
@@ -315,7 +314,7 @@ async function adminSummary(): Promise<NonNullable<HomeSummary['admin']>> {
     activeOfferings,
     users,
     invited,
-    people: { admin, hod, faculty, student, support, candidate },
+    people: { admin, dean, hod, faculty, student, support, candidate },
     readiness: term ? { term: { id: String(term._id), code: term.code }, ...(await offeringNeeds(term._id)) } : null,
   };
 }

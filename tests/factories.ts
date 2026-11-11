@@ -23,6 +23,7 @@ export function viewerOf(user: {
   email: string;
   roles: Viewer['roles'];
   departmentId?: Types.ObjectId | null;
+  schoolId?: Types.ObjectId | null;
 }): Viewer {
   return {
     id: String(user._id),
@@ -30,6 +31,7 @@ export function viewerOf(user: {
     email: user.email,
     roles: user.roles,
     departmentId: user.departmentId ? String(user.departmentId) : null,
+    schoolId: user.schoolId ? String(user.schoolId) : null,
   };
 }
 

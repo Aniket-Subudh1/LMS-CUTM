@@ -1,4 +1,5 @@
 import type { Types } from 'mongoose';
+import { overseenDepartments } from '@/lib/auth/access';
 import { getViewer, type Viewer } from '@/lib/auth/session';
 import { db } from '@/lib/db';
 import { parseKey } from '@/lib/domain/uploads';
@@ -18,10 +19,8 @@ const missing = () => new Response(null, { status: 404 });
 // enrolled in it once it is no longer a draft. Route handlers answer 404 themselves instead of calling notFound().
 async function reach(viewer: Viewer, filter: { _id: string } | { courseId: Types.ObjectId | string }) {
   if (viewer.roles.includes('admin')) return 'staff';
-  const staff = [
-    { facultyIds: viewer.id },
-    ...(viewer.roles.includes('hod') && viewer.departmentId ? [{ departmentId: viewer.departmentId }] : []),
-  ];
+  const overseen = await overseenDepartments(viewer);
+  const staff = [{ facultyIds: viewer.id }, ...(overseen.length > 0 ? [{ departmentId: { $in: overseen } }] : [])];
   if (await Offering.exists({ ...filter, $or: staff })) return 'staff';
   const enrolled = await Enrollment.distinct('offeringId', { studentId: viewer.id, status: 'active' });
   if (await Offering.exists({ $and: [filter, { _id: { $in: enrolled } }], status: { $ne: 'draft' } })) return 'student';
@@ -56,7 +55,9 @@ export async function GET(_request: Request, context: RouteContext<'/api/files/[
   if (owner.purpose === 'syllabus') {
     const course = await Course.findOne({ _id: owner.contextId, syllabusFileKey: key }, { code: 1 }).lean();
     // Q-53: every staff member opens the catalogue course page, so its PDF too; a student only for a course they study.
-    const staff = viewer.roles.some((role) => role === 'admin' || role === 'hod' || role === 'faculty');
+    const staff = viewer.roles.some(
+      (role) => role === 'admin' || role === 'dean' || role === 'hod' || role === 'faculty',
+    );
     if (!course || !(staff || (await reach(viewer, { courseId: course._id })))) return missing();
     return redirect(await presignDownload(key, `${course.code} syllabus.pdf`));
   }

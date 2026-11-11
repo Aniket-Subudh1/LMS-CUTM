@@ -1,7 +1,7 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { Types } from 'mongoose';
-import { offeringAccess } from '@/lib/auth/access';
+import { offeringAccess, overseenDepartments } from '@/lib/auth/access';
 import { requireViewer, type Viewer } from '@/lib/auth/session';
 import { getSettings } from '@/lib/data/settings';
 import { db } from '@/lib/db';
@@ -667,16 +667,16 @@ export async function listTodaysLiveSessions(): Promise<TodayClass[]> {
   const enrolledIn = viewer.roles.includes('student')
     ? await Enrollment.distinct('offeringId', { studentId: viewer.id, status: 'active' })
     : [];
-  const department = viewer.roles.includes('hod') ? viewer.departmentId : null;
+  const overseen = await overseenDepartments(viewer);
   const scope = [
     ...(enrolledIn.length > 0 ? [{ _id: { $in: enrolledIn } }] : []),
     ...(viewer.roles.includes('faculty') ? [{ facultyIds: new Types.ObjectId(viewer.id) }] : []),
-    ...(department ? [{ departmentId: new Types.ObjectId(department) }] : []),
+    ...(overseen.length > 0 ? [{ departmentId: { $in: overseen } }] : []),
   ];
   if (scope.length === 0) return [];
   // Students see classes of active courses only (09 §3); nobody schedules on any other.
   const offerings = await Offering.find({ $or: scope, status: 'active' }, { title: 1, facultyIds: 1 })
-    .limit(department ? 500 : 100)
+    .limit(overseen.length > 0 ? 500 : 100)
     .lean();
   if (offerings.length === 0) return [];
   const titleOf = new Map(offerings.map((o) => [String(o._id), o.title]));

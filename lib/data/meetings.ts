@@ -1,7 +1,7 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { isValidObjectId, Types } from 'mongoose';
-import { roomAccess, type RoomRole } from '@/lib/auth/access';
+import { overseenDepartments, roomAccess, type RoomRole } from '@/lib/auth/access';
 import { meetingPassHolder } from '@/lib/auth/meeting-pass';
 import { linkHolderOf, meetingLinkUrl } from '@/lib/auth/meeting-link';
 import { getViewer, requireViewer, type Viewer } from '@/lib/auth/session';
@@ -31,7 +31,7 @@ import { ALL_RIGHTS, type PEOPLE_SCOPES } from '@/lib/schemas/live';
 // M03c T4 (05 §4.3): a meeting is a live session without a course; the Meetings page lists the ones the viewer hosts
 // or is invited to, and its own page and room follow its people (roomAccess).
 
-export const STAFF_ROLES = ['faculty', 'hod', 'admin'] as const;
+export const STAFF_ROLES = ['faculty', 'dean', 'hod', 'admin'] as const;
 const isStaff = (roles: readonly string[]) => roles.some((r) => (STAFF_ROLES as readonly string[]).includes(r));
 
 type PeopleScope = (typeof PEOPLE_SCOPES)[number];
@@ -48,10 +48,11 @@ type Candidate = {
 };
 
 // 09 §3: whom a member of staff may invite — staff, and the students they can already see: an admin every student, a
-// head of department their department's, a teacher those enrolled in the classes they teach.
+// head of department their department's, a dean their school's (M14), a teacher those enrolled in the classes they teach.
 async function invitable(viewer: Viewer, people: Candidate[]): Promise<Candidate[]> {
   if (viewer.roles.includes('admin')) return people;
   const students = people.filter((p) => !isStaff(p.roles));
+  const overseen = await overseenDepartments(viewer);
   const teaches = viewer.roles.includes('faculty')
     ? await Offering.find({ facultyIds: new Types.ObjectId(viewer.id) }, { _id: 1 }).lean()
     : [];
@@ -67,10 +68,7 @@ async function invitable(viewer: Viewer, people: Candidate[]): Promise<Candidate
       : [],
   );
   return people.filter(
-    (p) =>
-      isStaff(p.roles) ||
-      taught.has(String(p._id)) ||
-      (viewer.roles.includes('hod') && viewer.departmentId !== null && p.departmentId?.equals(viewer.departmentId)),
+    (p) => isStaff(p.roles) || taught.has(String(p._id)) || overseen.some((id) => p.departmentId?.equals(id)),
   );
 }
 

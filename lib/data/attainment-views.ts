@@ -1,7 +1,7 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { isValidObjectId } from 'mongoose';
-import { offeringAccess } from '@/lib/auth/access';
+import { offeringAccess, overseenDepartments } from '@/lib/auth/access';
 import { requireViewer } from '@/lib/auth/session';
 import { attainmentSettings } from '@/lib/data/attainment';
 import { db } from '@/lib/db';
@@ -90,7 +90,7 @@ export async function getProgramAttainment(input: {
   batchId: string;
   termId?: string;
 }): Promise<ProgramAttainment> {
-  const viewer = await requireViewer(['admin', 'hod']);
+  const viewer = await requireViewer(['admin', 'dean', 'hod']);
   if (![input.programId, input.batchId, input.termId ?? input.batchId].every(isValidObjectId)) notFound();
   await db();
   const program = await Program.findById(input.programId, {
@@ -100,7 +100,12 @@ export async function getProgramAttainment(input: {
     outcomeTitles: 1,
   }).lean();
   if (!program) notFound();
-  if (!viewer.roles.includes('admin') && !program.departmentId?.equals(viewer.departmentId ?? '')) notFound();
+  if (
+    !viewer.roles.includes('admin') &&
+    !(await overseenDepartments(viewer)).some((id) => program.departmentId?.equals(id))
+  ) {
+    notFound();
+  }
   const offerings = await Offering.find(
     {
       batchId: input.batchId,
@@ -174,12 +179,13 @@ export async function getAttainmentFilters(filter: {
   batchId?: string;
   termId?: string;
 }): Promise<AttainmentFilters> {
-  const viewer = await requireViewer(['admin', 'hod']);
+  const viewer = await requireViewer(['admin', 'dean', 'hod']);
   await db();
   const admin = viewer.roles.includes('admin');
+  const overseen = admin ? [] : await overseenDepartments(viewer);
   const [programs, terms] = await Promise.all([
-    admin || viewer.departmentId
-      ? Program.find(admin ? {} : { departmentId: viewer.departmentId }, { code: 1, name: 1 })
+    admin || overseen.length > 0
+      ? Program.find(admin ? {} : { departmentId: { $in: overseen } }, { code: 1, name: 1 })
           .sort({ code: 1 })
           .limit(200)
           .lean()

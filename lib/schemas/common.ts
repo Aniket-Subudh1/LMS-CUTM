@@ -84,7 +84,7 @@ export const marks = z.coerce
   .max(1000, 'Use at most 1000 marks.');
 
 // The roles an administrator gives. `candidate` (M04b, TP-03) is given only by registering through a test link.
-export const ASSIGNABLE_ROLES = ['admin', 'hod', 'faculty', 'student', 'support'] as const;
+export const ASSIGNABLE_ROLES = ['admin', 'dean', 'hod', 'faculty', 'student', 'support'] as const;
 export const ROLES = [...ASSIGNABLE_ROLES, 'candidate'] as const;
 export type Role = (typeof ROLES)[number];
 

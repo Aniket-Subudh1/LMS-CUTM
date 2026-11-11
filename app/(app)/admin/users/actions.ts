@@ -11,6 +11,7 @@ import { AppError, csvRejected } from '@/lib/errors';
 import { Batch } from '@/lib/models/batch';
 import { Department } from '@/lib/models/department';
 import { Program } from '@/lib/models/program';
+import { School } from '@/lib/models/school';
 import { User } from '@/lib/models/user';
 import { mailQueue } from '@/lib/queue';
 import { CreateUser, ImportUsers, SetUserStatus, UpdateUserRoles, UserIdInput } from '@/lib/schemas/structure';
@@ -35,7 +36,7 @@ const invalid = (fieldErrors: Record<string, string[]>) =>
   new AppError('VALIDATION', 'Please correct the highlighted fields.', fieldErrors);
 
 export const createUser = action({ input: CreateUser, roles: ['admin'] }, async (input, viewer) => {
-  const { 'roles[]': roles, name, email, rollNo, employeeId, departmentId, batchId, section } = input;
+  const { 'roles[]': roles, name, email, rollNo, employeeId, departmentId, schoolId, batchId, section } = input;
   const isStudent = roles.includes('student');
   const isStaff = roles.includes('faculty') || roles.includes('hod');
   const problems: Record<string, string[]> = {};
@@ -43,6 +44,8 @@ export const createUser = action({ input: CreateUser, roles: ['admin'] }, async 
   if (isStudent && !batchId) problems.batchId = ['Choose the student’s batch.'];
   if (isStaff && !employeeId) problems.employeeId = ['Employee id is required for faculty and HoD.'];
   if (isStaff && !departmentId) problems.departmentId = ['Choose the department.'];
+  const isDean = roles.includes('dean');
+  if (isDean && !schoolId) problems.schoolId = ['Choose the dean’s school.'];
   await db();
   const batch = isStudent && batchId ? await Batch.findById(batchId, { programId: 1, sections: 1 }).lean() : null;
   if (isStudent && batchId && !batch) problems.batchId = ['Choose an existing batch.'];
@@ -56,6 +59,8 @@ export const createUser = action({ input: CreateUser, roles: ['admin'] }, async 
   if (isStaff && departmentId && !(await Department.exists({ _id: departmentId }))) {
     problems.departmentId = ['Choose an existing department.'];
   }
+  if (isDean && schoolId && !(await School.exists({ _id: schoolId })))
+    problems.schoolId = ['Choose an existing school.'];
   if (Object.keys(problems).length > 0) throw invalid(problems);
 
   const same = await User.findOne(
@@ -88,6 +93,7 @@ export const createUser = action({ input: CreateUser, roles: ['admin'] }, async 
           status: 'invited',
           ...(isStudent ? { rollNo, batchId, programId: batch?.programId, section } : {}),
           ...(isStaff ? { employeeId, departmentId } : {}),
+          ...(isDean ? { schoolId } : {}),
         },
       ],
       { session },
@@ -216,7 +222,7 @@ async function requireAnotherAdmin(userId: string): Promise<void> {
 export const updateUserRoles = action({ input: UpdateUserRoles, roles: ['admin'] }, async (input, viewer) => {
   const { userId, 'roles[]': roles } = input;
   await db();
-  const user = await User.findById(userId, { roles: 1, status: 1, batchId: 1, departmentId: 1 }).lean();
+  const user = await User.findById(userId, { roles: 1, status: 1, batchId: 1, departmentId: 1, schoolId: 1 }).lean();
   if (!user) throw new AppError('NOT_FOUND', 'User not found.');
   if (roles.includes('student') && !user.batchId) {
     throw new AppError('VALIDATION', 'A student needs a batch, and this user has none.');
@@ -224,18 +230,27 @@ export const updateUserRoles = action({ input: UpdateUserRoles, roles: ['admin']
   if (roles.includes('hod') && !user.departmentId) {
     throw new AppError('VALIDATION', 'A head of department needs a department, and this user has none.');
   }
+  // M14 (ROL-01): a dean needs a school, the one chosen here or the one the user already has.
+  const schoolId = roles.includes('dean') ? (input.schoolId ?? (user.schoolId ? String(user.schoolId) : null)) : null;
+  if (roles.includes('dean') && !schoolId) throw invalid({ schoolId: ['Choose the dean’s school.'] });
+  if (schoolId && !(await School.exists({ _id: schoolId })))
+    throw invalid({ schoolId: ['Choose an existing school.'] });
   if (user.roles.includes('admin') && !roles.includes('admin') && user.status === 'active')
     await requireAnotherAdmin(userId);
   await mongoose.connection.transaction(async (session) => {
-    await User.updateOne({ _id: userId }, { $set: { roles } }, { session });
+    await User.updateOne(
+      { _id: userId },
+      schoolId ? { $set: { roles, schoolId } } : { $set: { roles }, $unset: { schoolId: 1 } },
+      { session },
+    );
     await writeAudit(
       {
         actorId: viewer.id,
         action: 'user.roles_changed',
         entity: 'user',
         entityId: userId,
-        before: { roles: user.roles },
-        after: { roles },
+        before: { roles: user.roles, schoolId: user.schoolId ? String(user.schoolId) : null },
+        after: { roles, schoolId },
       },
       session,
     );

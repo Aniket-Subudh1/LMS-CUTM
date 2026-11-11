@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { offeringAccess, requireTeach } from '@/lib/auth/access';
+import { departmentScope, managesDepartment, offeringAccess, requireTeach } from '@/lib/auth/access';
 import { db } from '@/lib/db';
+import { Department } from '@/lib/models/department';
+import { School } from '@/lib/models/school';
 import { enroll, makeOffering, makeUser, newId, viewerOf } from '../factories';
 
 const NOT_FOUND = 'NEXT_HTTP_ERROR_FALLBACK;404';
@@ -76,5 +78,74 @@ describe('requireTeach', () => {
     await expect(requireTeach(viewerOf(await makeUser({ roles: ['admin'] })), id)).resolves.toBeUndefined();
     await expect(requireTeach(hod, id)).rejects.toThrow(NOT_FOUND);
     await expect(requireTeach(viewerOf(student), id)).rejects.toThrow(NOT_FOUND);
+  });
+});
+
+// M14 (ROL-01 – ROL-03): a dean oversees every department of the school; a head of department manages their own.
+describe('deans and heads of department (M14)', () => {
+  async function school() {
+    const n = newId().toHexString().slice(-6);
+    const sc = await School.create({ code: `S${n}`, name: `School ${n}` });
+    const [a, b] = await Promise.all([
+      Department.create({ code: `A${n}`, name: 'A', schoolId: sc._id }),
+      Department.create({ code: `B${n}`, name: 'B', schoolId: sc._id }),
+    ]);
+    const outside = await Department.create({ code: `C${n}`, name: 'C' });
+    return { sc, a, b, outside };
+  }
+
+  it('lets a dean oversee the offerings of every department in the school, and no other', async () => {
+    const { sc, a, b, outside } = await school();
+    const dean = viewerOf(await makeUser({ roles: ['dean'], schoolId: sc._id }));
+    for (const department of [a, b]) {
+      const offering = await makeOffering({ departmentId: department._id });
+      expect(await offeringAccess(dean, String(offering._id))).toBe('oversee');
+    }
+    const foreign = await makeOffering({ departmentId: outside._id });
+    await expect(offeringAccess(dean, String(foreign._id))).rejects.toThrow(NOT_FOUND);
+    // A dean without a school oversees nothing.
+    const lost = viewerOf(await makeUser({ roles: ['dean'] }));
+    const offering = await makeOffering({ departmentId: a._id });
+    await expect(offeringAccess(lost, String(offering._id))).rejects.toThrow(NOT_FOUND);
+  });
+
+  it('scopes reports: all for an admin, the school for a dean, one department for a head of department', async () => {
+    const { sc, a, b } = await school();
+    const admin = viewerOf(await makeUser({ roles: ['admin'] }));
+    expect(await departmentScope(admin, undefined)).toMatchObject({ scope: 'all', departmentId: null, filter: {} });
+    expect(await departmentScope(admin, String(a._id))).toMatchObject({ filter: { departmentId: a._id } });
+
+    const dean = viewerOf(await makeUser({ roles: ['dean'], schoolId: sc._id }));
+    const whole = await departmentScope(dean, undefined);
+    expect(whole.scope).toBe('school');
+    expect(whole.departments.map((d) => d.id).sort()).toEqual([String(a._id), String(b._id)].sort());
+    expect(whole.filter?.departmentId).toEqual({ $in: expect.arrayContaining([a._id, b._id]) });
+    // A department outside the school cannot be picked: the dean gets the whole school instead.
+    const picked = await departmentScope(dean, String(newId()));
+    expect(picked.departmentId).toBeNull();
+    expect((await departmentScope(dean, String(b._id))).filter).toEqual({ departmentId: b._id });
+
+    const hod = viewerOf(await makeUser({ roles: ['faculty', 'hod'], departmentId: a._id }));
+    expect(await departmentScope(hod, String(b._id))).toMatchObject({
+      scope: 'department',
+      departments: [],
+      departmentId: a._id,
+      filter: { departmentId: a._id },
+    });
+    const none = viewerOf(await makeUser({ roles: ['hod'] }));
+    expect((await departmentScope(none, undefined)).filter).toBeNull();
+  });
+
+  it('lets admins manage any department and a head of department only their own', async () => {
+    const own = newId();
+    const admin = viewerOf(await makeUser({ roles: ['admin'] }));
+    const hod = viewerOf(await makeUser({ roles: ['faculty', 'hod'], departmentId: own }));
+    const dean = viewerOf(await makeUser({ roles: ['dean'], schoolId: newId() }));
+    expect(managesDepartment(admin, newId())).toBe(true);
+    expect(managesDepartment(hod, own)).toBe(true);
+    expect(managesDepartment(hod, String(own))).toBe(true);
+    expect(managesDepartment(hod, newId())).toBe(false);
+    expect(managesDepartment(hod, null)).toBe(false);
+    expect(managesDepartment(dean, own)).toBe(false);
   });
 });

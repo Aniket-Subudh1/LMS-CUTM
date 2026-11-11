@@ -8,6 +8,7 @@ import type { COURSE_TYPES, OfferingNeed } from '@/lib/schemas/structure';
 
 export const ROLE_LABEL: Record<Role, string> = {
   admin: 'Administrator',
+  dean: 'Dean',
   hod: 'Head of department',
   faculty: 'Faculty',
   student: 'Student',

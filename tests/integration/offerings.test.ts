@@ -1,3 +1,4 @@
+import type { Types } from 'mongoose';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   createOfferings,
@@ -612,5 +613,67 @@ describe('the offering search and counts', () => {
     });
     await signInAs(await makeUser({ roles: ['faculty'] }));
     await expect(getOfferingStats()).rejects.toMatchObject({ digest: expect.stringMatching(/;\/home;/) });
+  });
+});
+
+// M14 (ROL-02): a head of department sets up their own department's offerings.
+describe('heads of department on Offerings (M14)', () => {
+  const hodOf = (department: { _id: Types.ObjectId }) =>
+    makeUser({ roles: ['faculty', 'hod'], departmentId: department._id });
+
+  it('creates offerings for their own department and is refused another department', async () => {
+    const own = await setup();
+    await signInAs(await hodOf(own.department));
+    expect(await createOfferings(own.fields())).toEqual({ ok: true, data: { created: 1 } });
+    const other = await setup();
+    expect(await createOfferings(other.fields())).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await Offering.exists({ courseId: other.course._id })).toBeNull();
+  });
+
+  it('changes the teachers of their department’s offerings, audited, and not another department’s', async () => {
+    const own = await setup();
+    const hod = await hodOf(own.department);
+    const offering = await makeOffering({ departmentId: own.department._id, facultyIds: [hod._id] });
+    await signInAs(hod);
+    const result = await updateOfferingFaculty(
+      form({ offeringId: String(offering._id), 'faculty[]': [String(own.faculty._id)] }),
+    );
+    expect(result).toEqual({ ok: true });
+    expect((await Offering.findById(offering._id, { facultyIds: 1 }).lean())?.facultyIds).toEqual([own.faculty._id]);
+    expect(
+      await AuditLog.exists({ action: 'offering.faculty_changed', entityId: String(offering._id), actorId: hod._id }),
+    ).not.toBeNull();
+
+    const foreign = await makeOffering({ facultyIds: [own.faculty._id] });
+    expect(
+      await updateOfferingFaculty(form({ offeringId: String(foreign._id), 'faculty[]': [String(hod._id)] })),
+    ).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+    expect(await setOfferingStatus(form({ offeringId: String(foreign._id), status: 'active' }))).toMatchObject({
+      ok: false,
+      code: 'NOT_FOUND',
+    });
+    expect(await deleteOffering(form({ offeringId: String(foreign._id) }))).toMatchObject({
+      ok: false,
+      code: 'NOT_FOUND',
+    });
+  });
+
+  it('lists only their department’s offerings, whatever department the page asks for', async () => {
+    const own = await setup();
+    const other = await setup();
+    const mine = await makeOffering({ departmentId: own.department._id, title: `Mine ${next()}` });
+    const theirs = await makeOffering({ departmentId: other.department._id, title: `Theirs ${next()}` });
+    await signInAs(await hodOf(own.department));
+    const ids = async (departmentId?: string) => (await listOfferings(1, { departmentId })).rows.map((r) => r.id);
+    expect(await ids()).toContain(String(mine._id));
+    expect(await ids()).not.toContain(String(theirs._id));
+    expect(await ids(String(other.department._id))).not.toContain(String(theirs._id));
+    expect((await getOfferingStats()).total).toBe(await Offering.countDocuments({ departmentId: own.department._id }));
+  });
+
+  it('is refused for a dean, who oversees but does not set up offerings', async () => {
+    const own = await setup();
+    await signInAs(await makeUser({ roles: ['dean'], schoolId: newId() }));
+    expect(await createOfferings(own.fields())).toMatchObject({ ok: false, code: 'FORBIDDEN' });
   });
 });

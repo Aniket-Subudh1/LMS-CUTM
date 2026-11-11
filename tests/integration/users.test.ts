@@ -13,6 +13,7 @@ import { AuditLog } from '@/lib/models/audit-log';
 import { Batch } from '@/lib/models/batch';
 import { Department } from '@/lib/models/department';
 import { Program } from '@/lib/models/program';
+import { School } from '@/lib/models/school';
 import { User } from '@/lib/models/user';
 import { mailQueue } from '@/lib/queue';
 import { form, makeUser, newId, signInAs } from '../factories';
@@ -479,5 +480,43 @@ describe('listUsers ranking', () => {
     const { rows, total } = await listUsers(1, { q: 'Rankcheck 07' });
     expect(total).toBeGreaterThanOrEqual(12);
     expect(rows[0]?.name).toBe('Rankcheck 07');
+  });
+});
+
+// M14 (ROL-01): a dean needs a school, as a head of department needs a department.
+describe('deans', () => {
+  it('needs a school to make someone a dean, stores it, audits it, and clears it with the role', async () => {
+    const admin = await asAdmin();
+    const school = await School.create({ code: `S${newId().toHexString().slice(-6)}`, name: 'School' });
+    const user = await makeUser({ roles: ['faculty'] });
+    expect(await updateUserRoles(form({ userId: String(user._id), 'roles[]': ['faculty', 'dean'] }))).toMatchObject({
+      ok: false,
+      code: 'VALIDATION',
+      fieldErrors: { schoolId: [expect.any(String)] },
+    });
+    expect(
+      await updateUserRoles(
+        form({ userId: String(user._id), 'roles[]': ['faculty', 'dean'], schoolId: String(newId()) }),
+      ),
+    ).toMatchObject({ ok: false, code: 'VALIDATION' });
+    expect(
+      await updateUserRoles(
+        form({ userId: String(user._id), 'roles[]': ['faculty', 'dean'], schoolId: String(school._id) }),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(await User.findById(user._id).lean()).toMatchObject({ roles: ['faculty', 'dean'], schoolId: school._id });
+    expect(
+      await AuditLog.findOne({ action: 'user.roles_changed', entityId: user._id }).sort({ _id: -1 }),
+    ).toMatchObject({
+      actorId: admin._id,
+      after: { roles: ['faculty', 'dean'], schoolId: String(school._id) },
+    });
+    // Keeping the role keeps the school without choosing it again; dropping the role drops it.
+    expect(await updateUserRoles(form({ userId: String(user._id), 'roles[]': ['dean'] }))).toMatchObject({ ok: true });
+    expect((await User.findById(user._id).lean())?.schoolId).toEqual(school._id);
+    expect(await updateUserRoles(form({ userId: String(user._id), 'roles[]': ['faculty'] }))).toMatchObject({
+      ok: true,
+    });
+    expect((await User.findById(user._id).lean())?.schoolId).toBeUndefined();
   });
 });

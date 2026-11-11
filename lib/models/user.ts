@@ -21,6 +21,8 @@ const userSchema = new Schema(
     rollNo: { type: String, trim: true },
     employeeId: { type: String, trim: true },
     departmentId: { type: Schema.Types.ObjectId },
+    // M14 (ROL-01): a dean's school.
+    schoolId: { type: Schema.Types.ObjectId },
     programId: { type: Schema.Types.ObjectId },
     batchId: { type: Schema.Types.ObjectId },
     section: { type: String, trim: true, maxlength: 10 },

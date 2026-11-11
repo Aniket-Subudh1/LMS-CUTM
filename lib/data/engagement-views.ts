@@ -1,7 +1,7 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { isValidObjectId, Types, type QueryFilter } from 'mongoose';
-import { offeringAccess } from '@/lib/auth/access';
+import { departmentScope, offeringAccess, overseenDepartments, type DepartmentScope } from '@/lib/auth/access';
 import { requireViewer } from '@/lib/auth/session';
 import { db } from '@/lib/db';
 import {
@@ -17,7 +17,6 @@ import { AppError } from '@/lib/errors';
 import { aiConfigured, explainEngagement } from '@/lib/integrations/ai';
 import { Assessment } from '@/lib/models/assessment';
 import { Attendance } from '@/lib/models/attendance';
-import { Department } from '@/lib/models/department';
 import { EngagementDaily } from '@/lib/models/engagement-daily';
 import { Enrollment } from '@/lib/models/enrollment';
 import { InternalMark } from '@/lib/models/internal-mark';
@@ -169,7 +168,8 @@ export async function getStudentEngagement(offeringId: string, studentId: string
 }
 
 export type EngagementReport = {
-  admin: boolean;
+  // M14 (ROL-03): every department (admin), a school's (dean) or one (head of department).
+  scope: DepartmentScope['scope'];
   terms: { id: string; label: string }[];
   termId: string | null;
   departments: { id: string; label: string }[];
@@ -225,33 +225,27 @@ export async function getEngagementReport(
   filter: { termId?: string; departmentId?: string; category?: 'ugc' | 'skill' },
   page: number,
 ): Promise<EngagementReport> {
-  const viewer = await requireViewer(['hod', 'admin']);
-  const admin = viewer.roles.includes('admin');
+  const viewer = await requireViewer(['dean', 'hod', 'admin']);
   await db();
-  const [terms, departments] = await Promise.all([
+  const [terms, scope] = await Promise.all([
     Term.find({}, { code: 1, name: 1, status: 1 }).sort({ code: -1 }).limit(100).lean(),
-    admin ? Department.find({}, { code: 1, name: 1 }).sort({ code: 1 }).limit(200).lean() : [],
+    departmentScope(viewer, filter.departmentId),
   ]);
   const termId =
     terms.find((t) => String(t._id) === filter.termId)?._id ??
     terms.find((t) => t.status === 'current')?._id ??
     terms[0]?._id ??
     null;
-  const departmentId = admin
-    ? (departments.find((d) => String(d._id) === filter.departmentId)?._id ?? null)
-    : viewer.departmentId
-      ? new Types.ObjectId(viewer.departmentId)
-      : null;
   const category = filter.category ?? null;
   const base = {
-    admin,
+    scope: scope.scope,
     terms: terms.map((t) => ({ id: String(t._id), label: `${t.code} · ${t.name}` })),
     termId: termId ? String(termId) : null,
-    departments: departments.map((d) => ({ id: String(d._id), label: `${d.code} · ${d.name}` })),
-    departmentId: departmentId ? String(departmentId) : null,
+    departments: scope.departments,
+    departmentId: scope.departmentId ? String(scope.departmentId) : null,
     category,
   };
-  if (!termId || (!admin && !departmentId)) {
+  if (!termId || !scope.filter) {
     return {
       ...base,
       totals: { offerings: 0, students: 0, averageScore: null, low: 0, falling: 0 },
@@ -263,7 +257,7 @@ export async function getEngagementReport(
     termId,
     status: { $ne: 'draft' },
     ...(category ? { category } : {}),
-    ...(departmentId ? { departmentId } : {}),
+    ...scope.filter,
   };
   const [ids, offerings] = await Promise.all([
     Offering.find(query, { _id: 1 })
@@ -363,15 +357,19 @@ export type EngagementCourse = { id: string; title: string; students: number; sc
 // snapshot. One `$group` over enrolments each (index { offeringId, status }).
 export async function getHomeEngagement(): Promise<{ teaching: EngagementCourse[]; department: EngagementCourse[] }> {
   const viewer = await requireViewer();
-  const department = viewer.roles.includes('hod') ? viewer.departmentId : null;
+  const departments = await overseenDepartments(viewer);
   const teaches = viewer.roles.includes('faculty');
-  if (!teaches && !department) return { teaching: [], department: [] };
+  if (!teaches && departments.length === 0) return { teaching: [], department: [] };
   await db();
   const [taught, overseen] = await Promise.all([
     teaches
       ? Offering.find({ facultyIds: viewer.id, status: 'active' }, { title: 1 }).sort({ _id: -1 }).limit(20).lean()
       : [],
-    department ? Offering.find({ departmentId: department, status: 'active' }, { title: 1 }).limit(500).lean() : [],
+    departments.length > 0
+      ? Offering.find({ departmentId: { $in: departments }, status: 'active' }, { title: 1 })
+          .limit(500)
+          .lean()
+      : [],
   ]);
   const countsOf = async (offerings: { _id: Types.ObjectId; title: string }[], top: number | null) => {
     if (offerings.length === 0) return [];

@@ -1,5 +1,6 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
+import { notFound } from 'next/navigation';
 import { requireViewer } from '@/lib/auth/session';
 import { db } from '@/lib/db';
 import { AppError } from '@/lib/errors';
@@ -14,7 +15,7 @@ import { Term } from '@/lib/models/term';
 import { User } from '@/lib/models/user';
 import { pageSize } from '@/lib/schemas/common';
 import { OFFERING_NEEDS, type OFFERING_STATUSES, type OfferingNeed } from '@/lib/schemas/structure';
-import { Types, type PipelineStage } from 'mongoose';
+import { isValidObjectId, Types, type PipelineStage } from 'mongoose';
 
 type Option = { id: string; label: string };
 
@@ -42,8 +43,20 @@ async function readCurriculumOptions(programId: string): Promise<CourseOption[]>
   }));
 }
 
+// M14 (ROL-02): the department whose offerings the viewer sets up — null for an admin (every department).
+async function managedDepartment() {
+  const viewer = await requireViewer(['admin', 'hod']);
+  if (viewer.roles.includes('admin')) return null;
+  if (!viewer.departmentId) notFound();
+  return new Types.ObjectId(viewer.departmentId);
+}
+
 export async function listCurriculumForSelect(programId: string): Promise<CourseOption[]> {
-  await requireViewer(['admin']);
+  const department = await managedDepartment();
+  if (department) {
+    await db();
+    if (!isValidObjectId(programId) || !(await Program.exists({ _id: programId, departmentId: department }))) return [];
+  }
   return readCurriculumOptions(programId);
 }
 
@@ -56,9 +69,13 @@ export type BatchOption = Option & {
 
 // Active batches of every programme, for the first step of the New offering dialog.
 export async function listBatchesForSelect(): Promise<BatchOption[]> {
-  await requireViewer(['admin']);
+  const department = await managedDepartment();
   await db();
-  const docs = await Batch.find({ status: 'active' }, { programId: 1, name: 1, startYear: 1, sections: 1 })
+  const own = department ? await Program.find({ departmentId: department }, { _id: 1 }).limit(200).lean() : null;
+  const docs = await Batch.find(
+    { status: 'active', ...(own ? { programId: { $in: own.map((p) => p._id) } } : {}) },
+    { programId: 1, name: 1, startYear: 1, sections: 1 },
+  )
     .sort({ programId: 1, startYear: -1 })
     .limit(500)
     .lean();
@@ -81,7 +98,7 @@ export async function listBatchesForSelect(): Promise<BatchOption[]> {
 }
 
 export async function listTermsForSelect(): Promise<(Option & { current: boolean })[]> {
-  await requireViewer(['admin']);
+  await managedDepartment();
   await db();
   const docs = await Term.find({}, { code: 1, name: 1, status: 1 }).sort({ code: -1 }).limit(100).lean();
   return docs.map((t) => ({
@@ -93,8 +110,8 @@ export async function listTermsForSelect(): Promise<(Option & { current: boolean
 
 // The faculty of a department, ticked by name in the offering dialogs (A department has at most a few hundred).
 export async function listDepartmentFaculty(departmentId: string | null): Promise<Option[]> {
-  await requireViewer(['admin']);
-  if (!departmentId) return [];
+  const department = await managedDepartment();
+  if (!departmentId || (department && !department.equals(departmentId))) return [];
   await db();
   const docs = await User.find({ departmentId, roles: 'faculty', status: { $ne: 'disabled' } }, { name: 1, email: 1 })
     .sort({ name: 1 })
@@ -201,13 +218,14 @@ export type OfferingStats = { total: number; active: number; draft: number; comp
 
 // The tiles above the admin offering list, each a count on the { status, _id } index.
 export async function getOfferingStats(): Promise<OfferingStats> {
-  await requireViewer(['admin']);
+  const department = await managedDepartment();
   await db();
+  const own = department ? { departmentId: department } : {};
   const [total, active, draft, completed] = await Promise.all([
-    Offering.estimatedDocumentCount(),
-    Offering.countDocuments({ status: 'active' }),
-    Offering.countDocuments({ status: 'draft' }),
-    Offering.countDocuments({ status: 'completed' }),
+    department ? Offering.countDocuments(own) : Offering.estimatedDocumentCount(),
+    Offering.countDocuments({ ...own, status: 'active' }),
+    Offering.countDocuments({ ...own, status: 'draft' }),
+    Offering.countDocuments({ ...own, status: 'completed' }),
   ]);
   return { total, active, draft, completed };
 }
@@ -216,14 +234,19 @@ export async function listOfferings(
   page: number,
   filters: OfferingFilter,
 ): Promise<{ rows: OfferingRow[]; total: number }> {
-  await requireViewer(['admin']);
+  const department = await managedDepartment();
   await db();
   const q = filters.q?.trim();
   const filter = {
     ...(q ? { $text: { $search: q } } : {}),
     // ObjectIds, not strings: an aggregate's $match is not cast as find's filter is.
     ...(filters.termId ? { termId: new Types.ObjectId(filters.termId) } : {}),
-    ...(filters.departmentId ? { departmentId: new Types.ObjectId(filters.departmentId) } : {}),
+    // M14 (ROL-02): a head of department sees only their department's offerings, whatever the URL asks for.
+    ...(department
+      ? { departmentId: department }
+      : filters.departmentId
+        ? { departmentId: new Types.ObjectId(filters.departmentId) }
+        : {}),
     ...(filters.status ? { status: filters.status } : {}),
   };
   const projection = { title: 1, termId: 1, status: 1, facultyIds: 1, category: 1, lockedAt: 1 } as const;
@@ -283,7 +306,8 @@ export async function listOfferings(
       status: o.status,
       faculty: o.facultyIds.flatMap((id) => people.get(String(id)) ?? []),
       students: students.get(String(o._id)) ?? 0,
-      refreshable: o.category === 'ugc' && !o.lockedAt,
+      // Refreshing the evaluation policy stays an admin's (M14).
+      refreshable: department === null && o.category === 'ugc' && !o.lockedAt,
     })),
     total,
   };

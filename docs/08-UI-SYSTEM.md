@@ -91,14 +91,15 @@ The nav lists only routes that exist, in groups; each milestone adds its own ite
 |---|---|---|
 | Menu | Dashboard (`/home`) | all but candidate (a candidate's Home sends them to `/tests`, M04b) |
 | Menu | Notifications (M02) | all |
-| Menu | My courses (`/courses`) | student, faculty, hod, admin |
-| Menu | Course catalogue (`/catalog`, M01b) | faculty, hod, admin |
+| Menu | My courses (`/courses`) | student, faculty, dean, hod, admin |
+| Menu | Course catalogue (`/catalog`, M01b) | faculty, dean, hod, admin |
 | Menu | Tests (`/tests`, M04b) | all (a candidate's whole sidebar is Tests, Notifications and Profile; Profile has no password card for them) |
-| Menu | Meetings (`/meetings`, M03c T4) | student, faculty, hod, admin |
+| Menu | Meetings (`/meetings`, M03c T4) | student, faculty, dean, hod, admin |
 | Menu | Results (M08) | student |
-| Menu | Reports (M06) | hod, admin |
+| Menu | Reports (M06) | dean, hod, admin (M14: a dean picks among the school's departments) |
 | Administration | Structure (`/admin`; also owns departments, programmes, terms) with sub-items Departments, Programmes, Terms | admin |
-| Administration | Offerings, Imports (M01b), Exams (M08), Settings, Integrations (M07), Audit log | admin |
+| Administration | Offerings | admin, hod (M14: a head of department sees and sets up their own department's offerings) |
+| Administration | Imports (M01b), Exams (M08), Settings, Integrations (M07), Audit log | admin |
 | Administration | Users (`/admin/users`) | admin, support |
 | Account (the sidebar's fixed footer) | Profile, then Sign out, under a hairline rule; they stay in view while a long menu (an admin's on a laptop) scrolls above them (Aniket, 23 Oct 2026) | all |
 

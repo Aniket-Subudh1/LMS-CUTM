@@ -6,6 +6,7 @@ import { db } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 import { Assessment } from '@/lib/models/assessment';
 import { Course } from '@/lib/models/course';
+import { Department } from '@/lib/models/department';
 import { Enrollment } from '@/lib/models/enrollment';
 import { LiveSession } from '@/lib/models/live-session';
 import { Offering } from '@/lib/models/offering';
@@ -14,6 +15,64 @@ import type { Viewer } from '@/lib/auth/session';
 
 export type OfferingAccess = 'teach' | 'learn' | 'oversee';
 
+// M14 (ROL-01, ROL-02): the departments whose offerings the viewer oversees — a head of department's own, and every
+// department of a dean's school (at most a few dozen, so one bounded read). Admins oversee everything; callers check
+// that first.
+export const overseenDepartments = cache(async (viewer: Viewer): Promise<Types.ObjectId[]> => {
+  const ids = viewer.roles.includes('hod') && viewer.departmentId ? [new Types.ObjectId(viewer.departmentId)] : [];
+  if (viewer.roles.includes('dean') && viewer.schoolId) {
+    await db();
+    const school = await Department.find({ schoolId: viewer.schoolId }, { _id: 1 }).limit(200).lean();
+    ids.push(...school.map((d) => d._id));
+  }
+  return ids;
+});
+
+// M14 (ROL-02): admins set up every department's offerings; a head of department their own department's (create,
+// teachers, status, delete). Only these Offerings actions use it: inside a class a head of department still oversees.
+export function managesDepartment(viewer: Viewer, departmentId: Types.ObjectId | string | null | undefined): boolean {
+  if (viewer.roles.includes('admin')) return true;
+  return viewer.roles.includes('hod') && viewer.departmentId !== null && String(departmentId) === viewer.departmentId;
+}
+
+// M14 (ROL-03): what a report covers. An admin picks any department or none (all); a dean one of the school's or
+// none (the whole school); a head of department has their own. `filter` narrows offerings; null means the viewer
+// oversees no department, so the report is empty.
+export type DepartmentScope = {
+  scope: 'all' | 'school' | 'department';
+  departments: { id: string; label: string }[];
+  departmentId: Types.ObjectId | null;
+  filter: { departmentId?: Types.ObjectId | { $in: Types.ObjectId[] } } | null;
+};
+
+export async function departmentScope(viewer: Viewer, picked: string | undefined): Promise<DepartmentScope> {
+  await db();
+  const admin = viewer.roles.includes('admin');
+  const dean = !admin && viewer.roles.includes('dean') && viewer.schoolId !== null;
+  const overseen = admin ? [] : await overseenDepartments(viewer);
+  if (!admin && !dean) {
+    const own = overseen.at(0) ?? null;
+    return { scope: 'department', departments: [], departmentId: own, filter: own ? { departmentId: own } : null };
+  }
+  const departments = await Department.find(admin ? {} : { _id: { $in: overseen } }, { code: 1, name: 1 })
+    .sort({ code: 1 })
+    .limit(200)
+    .lean();
+  const chosen = departments.find((d) => String(d._id) === picked)?._id ?? null;
+  return {
+    scope: admin ? 'all' : 'school',
+    departments: departments.map((d) => ({ id: String(d._id), label: `${d.code} · ${d.name}` })),
+    departmentId: chosen,
+    filter: chosen
+      ? { departmentId: chosen }
+      : admin
+        ? {}
+        : overseen.length > 0
+          ? { departmentId: { $in: overseen } }
+          : null,
+  };
+}
+
 export const offeringAccess = cache(async (viewer: Viewer, offeringId: string): Promise<OfferingAccess> => {
   if (!isValidObjectId(offeringId)) notFound();
   await db();
@@ -21,13 +80,7 @@ export const offeringAccess = cache(async (viewer: Viewer, offeringId: string): 
   if (!offering) notFound();
   if (viewer.roles.includes('admin')) return 'oversee';
   if (offering.facultyIds.some((id) => id.equals(viewer.id))) return 'teach';
-  if (
-    viewer.roles.includes('hod') &&
-    viewer.departmentId !== null &&
-    offering.departmentId.equals(viewer.departmentId)
-  ) {
-    return 'oversee';
-  }
+  if ((await overseenDepartments(viewer)).some((id) => id.equals(offering.departmentId))) return 'oversee';
   // 09 §3: students see only active or completed offerings, though they are enrolled while it is still a draft.
   if (
     offering.status !== 'draft' &&

@@ -11,7 +11,15 @@ import { User } from '@/lib/models/user';
 import type { Role } from '@/lib/schemas/common';
 
 export type SessionData = { uid: string; sv: number };
-export type Viewer = { id: string; name: string; email: string; roles: Role[]; departmentId: string | null };
+export type Viewer = {
+  id: string;
+  name: string;
+  email: string;
+  roles: Role[];
+  departmentId: string | null;
+  // M14 (ROL-01): a dean's school.
+  schoolId: string | null;
+};
 
 export const SESSION_COOKIE = 'lms_session';
 
@@ -53,6 +61,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     email: 1,
     roles: 1,
     departmentId: 1,
+    schoolId: 1,
     sessionVersion: 1,
     status: 1,
   }).lean();
@@ -63,6 +72,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     email: user.email,
     roles: user.roles,
     departmentId: user.departmentId ? String(user.departmentId) : null,
+    schoolId: user.schoolId ? String(user.schoolId) : null,
   };
 });
 

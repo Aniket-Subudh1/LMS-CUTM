@@ -140,7 +140,7 @@ async function Users({ searchParams }: { searchParams: PageProps<'/admin/users'>
 }
 
 async function NewUser() {
-  const { departments, batches } = await getUserFormOptions();
+  const { departments, schools, batches } = await getUserFormOptions();
   return (
     <FormDialog
       trigger={
@@ -202,10 +202,8 @@ async function NewUser() {
         </Field>
       </fieldset>
       <fieldset className="bg-muted/50 grid gap-5 rounded-md p-4 sm:grid-cols-2">
-        <legend className="sr-only">Faculty and head of department</legend>
-        <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase sm:col-span-2">
-          Faculty and head of department
-        </p>
+        <legend className="sr-only">Faculty, head of department and dean</legend>
+        <p className="eyebrow sm:col-span-2">Faculty, head of department and dean</p>
         <Field name="employeeId" label="Employee id">
           <Input name="employeeId" maxLength={30} />
         </Field>
@@ -215,6 +213,16 @@ async function NewUser() {
             {departments.map((d) => (
               <NativeSelectOption key={d.id} value={d.id}>
                 {d.label}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <Field name="schoolId" label="School" hint="For a dean: the school whose departments they oversee.">
+          <NativeSelect name="schoolId" defaultValue="">
+            <NativeSelectOption value="">None</NativeSelectOption>
+            {schools.map((sc) => (
+              <NativeSelectOption key={sc.id} value={sc.id}>
+                {sc.label}
               </NativeSelectOption>
             ))}
           </NativeSelect>

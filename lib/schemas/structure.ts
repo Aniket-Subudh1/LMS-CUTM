@@ -108,6 +108,16 @@ export const SaveDepartment = z.object({
   code: code(10),
   name: text(120),
   status: z.enum(['active', 'archived']),
+  // M14 (ROL-01): optional; empty takes the department out of any school.
+  schoolId: optionalId,
+});
+
+// M14 (ROL-01).
+export const SaveSchool = z.object({
+  id: objectId.optional(),
+  code: code(10),
+  name: text(120),
+  status: z.enum(['active', 'archived']),
 });
 
 export const SaveProgram = z.object({
@@ -435,11 +445,14 @@ export const CreateUser = z.object({
   rollNo: optionalText(30),
   employeeId: optionalText(30),
   departmentId: optionalId,
+  // M14 (ROL-01): a dean's school.
+  schoolId: optionalId,
   batchId: optionalId,
   section: optionalText(10),
 });
 export const ImportUsers = z.object({ file: csvFile });
-export const UpdateUserRoles = z.object({ userId: objectId, 'roles[]': userRoles });
+// M14 (ROL-01): `schoolId` is the school of a dean; required when the roles include dean.
+export const UpdateUserRoles = z.object({ userId: objectId, 'roles[]': userRoles, schoolId: optionalId });
 export const SetUserStatus = z.object({ userId: objectId, status: z.enum(['active', 'disabled']) });
 export const UserIdInput = z.object({ userId: objectId });
 
