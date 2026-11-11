@@ -81,7 +81,7 @@ export function ActionForm({
       aria-busy={pending}
       aria-label={iconOnly ? submitLabel : undefined}
       title={iconOnly ? submitLabel : undefined}
-      className={cn(fullWidth && 'h-10 w-full rounded-md text-sm')}
+      className={cn(fullWidth && 'h-11 w-full text-sm')}
     >
       {pending ? <CircleNotchIcon className="animate-spin" /> : submitIcon}
       {!iconOnly && submitLabel}

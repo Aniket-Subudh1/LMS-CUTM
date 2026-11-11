@@ -66,7 +66,7 @@ export async function AssessmentOverview({ params }: { params: Promise<{ offerin
         <section className="surface mb-4 flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
           <div className="grid min-w-0 gap-1.5">
             <ModeChip mode={a.mode} />
-            <h1 className="text-[1.0625rem] font-semibold tracking-tight text-balance">{a.title}</h1>
+            <h1 className="font-display text-xl text-balance">{a.title}</h1>
             <p className="text-muted-foreground text-[0.8125rem]">
               {a.questions} question{a.questions === 1 ? '' : 's'} · {a.maxMarks} marks
               {a.sections.length > 0 && ` · ${a.sections.length} sections`}
@@ -346,7 +346,7 @@ function Results({ page }: { page: StudentPage }) {
           </span>
           <div className="grid min-w-0 flex-1 gap-1.5">
             <ModeChip mode={a.mode} />
-            <h1 className="text-[1.0625rem] font-semibold tracking-tight text-balance">{a.title}</h1>
+            <h1 className="font-display text-xl text-balance">{a.title}</h1>
             <p>
               <b className="text-2xl font-semibold tabular-nums">{result.total}</b>
               <span className="text-muted-foreground text-lg"> / {result.maxMarks} marks</span>

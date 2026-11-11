@@ -1,25 +1,30 @@
-import { AuthStage } from '@/components/auth-stage';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { UniversityLogo } from '@/components/university-logo';
 
+// The DSW sign-in screens (Aniket, 12 Nov 2026): the page colour under a faint grid and a soft wash of light from the
+// top, the lockup and the theme switch along the top, and the form in one card with the brand gradient as its
+// hairline.
 export default function AuthLayout({ children }: LayoutProps<'/'>) {
   return (
-    <div className="auth-wash grid min-h-dvh gap-3 p-3 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-      <main className="flex min-w-0 flex-col px-3 pt-3 pb-4 sm:px-10 sm:pt-6 lg:px-14 xl:px-20">
-        <span className="flex w-fit items-center gap-4">
-          <UniversityLogo priority sizes="48px" className="w-12" />
-          <span className="grid gap-0.5 leading-tight">
-            <span className="text-xl font-semibold tracking-tight">
-              Centurion <span className="text-primary font-bold">LMS</span>
-            </span>
-            <span className="text-muted-foreground text-sm">Learning Management System</span>
+    <div className="auth-wash relative isolate flex min-h-dvh flex-col overflow-hidden">
+      <div aria-hidden="true" className="bg-grid pointer-events-none absolute inset-0 -z-10" />
+      <header className="flex items-center justify-between gap-4 px-5 py-4 sm:px-10">
+        <span className="flex items-center gap-3">
+          <span className="grid h-11 w-9 shrink-0 place-items-center rounded-[10px] bg-white ring-1 ring-black/5">
+            <UniversityLogo priority sizes="24px" className="w-6" />
+          </span>
+          <span className="font-display text-lg leading-none">
+            Centurion <span className="text-muted-foreground">LMS</span>
           </span>
         </span>
-        <div className="motion-safe:animate-in motion-safe:fade-in-0 mx-auto flex w-full max-w-[25rem] flex-1 flex-col justify-center py-12 motion-safe:duration-700">
-          {children}
-        </div>
-        <p className="text-muted-foreground text-xs">Centurion University of Technology and Management</p>
+        <ThemeToggle />
+      </header>
+      <main className="motion-safe:animate-in motion-safe:fade-in-0 mx-auto flex w-full max-w-[27rem] flex-1 flex-col justify-center px-5 py-10 motion-safe:duration-700">
+        <div className="brand-border rounded-3xl p-6 sm:p-8">{children}</div>
       </main>
-      <AuthStage />
+      <p className="text-muted-foreground px-5 pb-6 text-center text-xs">
+        Centurion University of Technology and Management
+      </p>
     </div>
   );
 }

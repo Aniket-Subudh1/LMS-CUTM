@@ -30,7 +30,7 @@ async function Check({ params }: { params: PageProps<'/v/[code]'>['params'] }) {
         <span className="bg-destructive/10 text-destructive inline-flex w-fit items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium">
           <WarningCircleIcon className="size-3.5" /> Not found
         </span>
-        <h1 className="text-2xl font-semibold tracking-tight">No certificate has this code</h1>
+        <h1 className="font-display text-2xl">No certificate has this code</h1>
         <p className="text-muted-foreground text-sm">
           Check the code printed under the QR code on the certificate: two groups of five letters and digits, such as
           7KQ2M-91XAH.

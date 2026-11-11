@@ -69,7 +69,7 @@ async function WorkspaceHeader({ params }: { params: LayoutProps<'/courses/[offe
                   .filter(Boolean)
                   .join(' · ')}
               </p>
-              <h1 className="text-xl leading-tight font-semibold tracking-tight text-balance sm:text-[1.375rem]">
+              <h1 className="font-display text-xl leading-tight text-balance sm:text-[1.375rem]">
                 {workspace.courseTitle}
               </h1>
               <div className="text-muted-foreground flex flex-wrap items-center gap-2.5 text-[0.8125rem]">

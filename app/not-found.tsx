@@ -11,7 +11,7 @@ export default function NotFound() {
         <PageIcon name="missing" className="size-16" />
         <div className="grid gap-2">
           <p className="text-primary text-5xl font-bold tracking-tight tabular-nums">404</p>
-          <h1 className="text-xl font-semibold tracking-tight">Page not found</h1>
+          <h1 className="font-display text-xl">Page not found</h1>
           <p className="text-muted-foreground text-sm">This page does not exist, or you do not have access to it.</p>
         </div>
         <Button asChild>

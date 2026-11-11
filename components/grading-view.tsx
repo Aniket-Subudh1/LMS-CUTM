@@ -97,7 +97,7 @@ export async function GradingPage({
           </AvatarFallback>
         </Avatar>
         <div className="grid min-w-0 flex-1 gap-0.5">
-          <h1 className="text-[1.0625rem] font-semibold">
+          <h1 className="font-display text-xl">
             {s.student.name}{' '}
             {offeringId && <span className="text-muted-foreground font-normal">· {s.student.rollNo}</span>}
           </h1>

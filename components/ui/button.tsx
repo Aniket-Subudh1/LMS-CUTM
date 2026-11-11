@@ -4,32 +4,33 @@ import { cn } from '@/lib/cn';
 import { Slot } from 'radix-ui';
 
 // Local change from shadcn 4.21.4: a Phosphor duotone icon's 20% layer (`path[opacity]`) is hidden in every
-// button; it reads as a smudge, white on a solid fill and grey on a white one (08 §1). Since 17 Oct 2026 ("B · Crisp
-// editorial"): the main button is near-black, buttons are 32 px with 13 px text.
+// button; it reads as a smudge, white on a solid fill and grey on a white one (08 §1). Since 12 Nov 2026 (DSW): pills;
+// the main button is the solid foreground colour (white on dark, black on light), the outline one a faint
+// translucent fill with a hairline, as on the DSW site.
 const buttonVariants = cva(
-  "[&_path[opacity]]:hidden inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-[0.8125rem] font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "[&_path[opacity]]:hidden inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-[0.8125rem] font-semibold whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: 'bg-foreground text-background hover:bg-foreground/85',
+        default: 'bg-primary text-primary-foreground hover:bg-primary/88',
         destructive:
           'bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40',
-        // Local change from shadcn 4.21.4: no shadow, white on the grey page (08 §5.1).
+        // Local change from shadcn 4.21.4: no shadow; DSW's ghost pill (08 §5.1).
         outline:
-          'border border-border bg-card hover:bg-muted hover:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50',
+          'border border-foreground/12 bg-foreground/[0.04] text-foreground/80 hover:bg-foreground/[0.08] hover:text-foreground',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        ghost: 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
-        link: 'text-primary underline-offset-4 hover:underline',
+        ghost: 'text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground',
+        link: 'text-foreground underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground',
       },
       size: {
-        default: 'h-8 px-3 py-1.5 has-[>svg]:px-2.5',
-        xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: 'h-7 gap-1.5 rounded-md px-2.5 text-xs has-[>svg]:px-2',
-        lg: 'h-9 rounded-md px-5 has-[>svg]:px-4',
-        icon: 'size-8',
-        'icon-xs': "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
-        'icon-sm': 'size-7',
-        'icon-lg': 'size-9',
+        default: 'h-9 px-4 py-1.5 has-[>svg]:px-3.5',
+        xs: "h-6 gap-1 px-2.5 text-xs has-[>svg]:px-2 [&_svg:not([class*='size-'])]:size-3",
+        sm: 'h-8 gap-1.5 px-3 text-xs has-[>svg]:px-2.5',
+        lg: 'h-11 px-6 text-sm has-[>svg]:px-5',
+        icon: 'size-9',
+        'icon-xs': "size-6 [&_svg:not([class*='size-'])]:size-3",
+        'icon-sm': 'size-8',
+        'icon-lg': 'size-10',
       },
     },
     defaultVariants: {

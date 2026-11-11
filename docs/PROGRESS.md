@@ -34,6 +34,7 @@ The living record of the build. Agents append; humans sign validations. Newest l
 | M09 Attainment & AI tagging | Done — awaiting human validation. Committed on main on 28 Oct 2026; pushed and deployed with M03c T19 | | Decisions in `docs/milestones/M09-attainment-ai.md`. Formula sign-off: Q-07 |
 | M10 Engagement & dashboards | Done — awaiting human validation. Committed on main on 28 Oct 2026, with the Home redesign; not pushed | | What engagement must mean: Q-26; students seeing their own score: Q-29 |
 | M11 Hardening & launch | Not started | | Hosting: Q-12 |
+| M12 DSW look | Done — awaiting human validation. Committed on main, not pushed | | Owner request, 12 Nov 2026: the Devsomeware (DSW) site's look, dark and light; plan in the 12 Nov 2026 entry |
 
 ## 3. Open questions
 
@@ -128,7 +129,7 @@ Owner `@client` = Saneev Sir / CUTM; `@dev` = delivery team. "Blocks" names what
 | A-20 | Only assessments with published results count toward CE and attainment | M06, M09 | — |
 | A-21 | Production object storage is Cloudflare R2; lecture videos are MP4 with a 480p data-saver copy (ADR-19) | M02, M11 | Q-12 |
 | A-22 | Login rate limits count failed attempts only (a success refunds its slot); forgot-password counts every request | M00 | Q-33 |
-| A-23 | The UI is shadcn/ui on Tailwind v4 (client request, 12 Oct 2026); light theme only | all UI | — |
+| A-23 | The UI is shadcn/ui on Tailwind v4 (client request, 12 Oct 2026); since 12 Nov 2026 in the DSW look with a dark theme (the default) and a light one (M12) | all UI | — |
 | A-24 | Inter is self-hosted through `next/font` (downloaded from Google Fonts at build time); one family for the whole UI, no serif | build | Q-12 |
 | A-25 | `admin:create` only creates or re-invites; it refuses an email whose account is active or disabled | M00 | — |
 | A-26 | Creating an offering enrols every student of the batch (and section) who is `invited` or `active`, never `disabled` | M01 | Q-35 |
@@ -4093,3 +4094,49 @@ Aniket asked for `admin@seed.cutm.test`, `faculty1@seed.cutm.test` and `student0
 **Open questions** — none in this file; whether to change the other seed accounts' password was put to Aniket.
 
 **Verification** — Looked first, read-only: every reference to the three, and a second active admin, so nobody is locked out. Rehearsed on a throwaway copy of the local database (since dropped): 133 page comparisons before and after, as an admin, a head of department and another student, none worse; an account deleted while signed in lands on `/login`, sees no courses, and its beacon gets 401. Noticed there: "No faculty assigned" where a teacher was, and an offering's header counting a deleted student the list no longer shows. On the hosted database: deleted 3, none left, the counts of 8 other collections unchanged. On the live site: all three get "Email or password is incorrect."; `hod@seed.cutm.test` signs in and `/home`, `/courses` and `/notifications` answer 200 with no error page; health 200.
+
+### 2026-11-12 · M12 · The DSW look, dark and light · Claude Code
+
+Aniket asked for the LMS to copy "the exact theme and every design" of the DSW repo (`~/Documents/Projects/DSW`, the Devsomeware site), keep a dark and a light mode with DSW's texture, and restyle the sidebar and header too. From static mock-ups (variants of accent, sidebar icons and title face) he picked "everything exactly as DSW", Museo Moderno titles, and a new generated PNG icon set in the DSW style. The same request adds Devsomeware branding (M13), new roles (M14) and open courses (M15), planned in that order: the look first, then the brand, then data before screens.
+
+**Scope.** This is a look-and-feel change with no requirement ID of its own. It replaces "B · Crisp editorial" and the blue palette of 13 Oct 2026 (Q-32) by the owner's decision of 12 Nov 2026.
+
+**Created**
+- `components/theme-toggle.tsx`: `ThemeToggle` (08 §5.2)
+- `public/textures/noise.png`: DSW's grain, copied from DSW `public/assets/noise.png`
+
+**Changed**
+- `app/globals.css`: light tokens in `:root` and DSW dark in `[data-theme='dark']`; `@custom-variant dark` follows `data-theme`; Geist, Geist Mono and Museo Moderno in `@theme`; the grain overlay; `surface` at 16 px; new `eyebrow`, `bg-grid` and `brand-border`; `cover-dots` over a tone's glow; `.brand-aurora` and `.auth-wash` redrawn
+- `app/layout.tsx`: the three fonts, `data-theme="dark"`, and the no-flash theme script from the installed Next guide
+- `components/ui/{button,badge,input,textarea,native-select,table,dialog,alert-dialog,sheet,dropdown-menu,tooltip,progress,card,alert}.tsx`: DSW shapes (08 §5.1)
+- `app/(app)/layout.tsx` and `components/app-nav.tsx`: the DSW shell (sidebar hairline, eyebrow group labels, translucent active row, sticky blurred header, pill controls, `ThemeToggle`)
+- `app/(auth)/layout.tsx`: grid-and-wash backdrop, top bar with `ThemeToggle`, the form in a `brand-border` card
+- `components/page-header.tsx` and the Home tiles: display-face titles, eyebrow labels
+- `components/course-cover.tsx`: near-black covers lit by one colour of the brand gradient
+- Every page `<h1>` that did not use `PageHeader` (20, in `app/` and `components/`): the display face
+- Sign-in pages and `components/action-form.tsx`: the per-page field overrides removed, so the fields are the primitive's
+- `docs/08-UI-SYSTEM.md`: §1.7, §4, §5.1, §5.2
+
+**Deleted**
+- `components/auth-stage.tsx` and `public/auth/*` (the photo panel and its generated pictures; nothing else used them)
+
+**Not done**
+- The new PNG icon set. A prompt pack for 98 marks (the 91 in `public/icons/` plus 7 for M14 and M15) was handed to Aniket to generate. The current blue-clay marks stay until the files arrive, replacing them file for file.
+- The emails' palette moves with the branding change (M13), where the same lines change.
+- The live room, video player and test runner were not walked in the browser. They were already dark and use white-alpha classes; their headings now use the display face.
+
+**Assumptions**
+- Dark is the default for everyone without a saved choice, because DSW is dark. The OS setting is not followed.
+- The grain is fixed to the viewport, as on DSW.
+
+**Open questions** — none new.
+
+**Verification**
+- `npm run typecheck`: exit 0.
+- `npx eslint` on the changed files: exit 0.
+- `npx prettier --write` on the changed files.
+- `npm run build`: exit 0, no warnings.
+- Pages walked on the local e2e server in dark and light (local `lms_e2e` database seeded with `npm run db:seed:e2e`, a throwaway local Redis, `npm run start:e2e`, signed in through the login form as `faculty1` and `faculty2`): `/login`, `/home`, `/courses`, a course's Overview, Assessments and People tabs, and the 404 page. The pictures are not in the repository.
+- `npm run test`: exit 0, 43 files, 687 tests.
+- Not run: the integration suite (no logic changed) and the e2e suite.
+

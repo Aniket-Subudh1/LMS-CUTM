@@ -71,13 +71,12 @@ const NAV: { label: string; foot?: true; items: Item[] }[] = [
   { label: 'Account', foot: true, items: [{ href: '/profile', label: 'Profile', icon: 'profile' }] },
 ];
 
-// Design "D · Icon chips" (chosen by Aniket from four mock-ups, 17 Oct 2026): rows have no fill and each icon sits
-// on a 32 px chip. The current item's chip is a light primary tint (a solid chip would hide the generated mark)
-// and its label is primary. On the 48 px rail the chip fills the primitive's square.
+// The DSW shell (Aniket, 12 Nov 2026): quiet rows in the muted colour, the page mark beside the label with no chip
+// behind it, a faint translucent fill on hover and a stronger one on the current item, whose label turns
+// foreground and semibold. On the 48 px rail the mark sits alone in the primitive's square.
 const BUTTON =
-  'group/nav h-11 gap-3 rounded-lg px-1.5 data-[active=true]:bg-transparent data-[active=true]:font-semibold data-[active=true]:text-primary data-[active=true]:hover:bg-sidebar-accent group-data-[collapsible=icon]:rounded-md group-data-[collapsible=icon]:p-0!';
-const CHIP = 'grid size-8 shrink-0 place-items-center rounded-md transition-colors [&>svg]:size-4.5';
-const CHIP_IDLE = 'bg-sidebar-accent group-hover/nav:bg-sidebar-border';
+  'group/nav h-10 gap-3 rounded-xl px-2 font-medium text-sidebar-foreground hover:bg-foreground/[0.05] hover:text-foreground data-[active=true]:bg-foreground/[0.08] data-[active=true]:font-semibold data-[active=true]:text-foreground data-[active=true]:hover:bg-foreground/[0.08] group-data-[collapsible=icon]:rounded-lg group-data-[collapsible=icon]:p-0!';
+const CHIP = 'grid size-7 shrink-0 place-items-center [&>svg]:size-4.5';
 
 type Match = { item: Item; child?: Leaf };
 
@@ -100,7 +99,7 @@ function SignOut() {
   const { pending } = useFormStatus();
   return (
     <SidebarMenuButton type="submit" disabled={pending} tooltip="Sign out" className={BUTTON}>
-      <span className={cn(CHIP, CHIP_IDLE)}>
+      <span className={CHIP}>
         {pending ? <CircleNotchIcon className="animate-spin" /> : <SignOutIcon />}
       </span>
       <span>Sign out</span>
@@ -124,7 +123,7 @@ export function AppNav({ roles, foot = false }: { roles: Role[]; foot?: boolean 
       className={cn('px-3 group-data-[collapsible=icon]:px-2', group.foot && 'pt-2 pb-4')}
     >
       {!group.foot && (
-        <SidebarGroupLabel className="text-sidebar-foreground/75 mb-1 px-1 text-sm font-medium">
+        <SidebarGroupLabel className="text-muted-foreground mb-1 px-2 font-mono text-[0.625rem] font-normal tracking-[0.2em] uppercase">
           {group.label}
         </SidebarGroupLabel>
       )}
@@ -139,7 +138,7 @@ export function AppNav({ roles, foot = false }: { roles: Role[]; foot?: boolean 
                   aria-current={active && !current?.child ? 'page' : undefined}
                   onClick={() => setOpenMobile(false)}
                 >
-                  <span className={cn(CHIP, active ? 'bg-primary/10 ring-primary/30 ring-1' : CHIP_IDLE)}>
+                  <span className={CHIP}>
                     <PageIcon name={item.icon} className="size-6" />
                   </span>
                   <span className="flex-1 truncate">{item.label}</span>
@@ -160,7 +159,7 @@ export function AppNav({ roles, foot = false }: { roles: Role[]; foot?: boolean 
                         <SidebarMenuSubButton
                           asChild
                           isActive={here}
-                          className="text-muted-foreground hover:text-foreground data-[active=true]:text-primary h-8 data-[active=true]:bg-transparent data-[active=true]:font-semibold"
+                          className="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground h-8 rounded-lg data-[active=true]:bg-transparent data-[active=true]:font-semibold"
                         >
                           <Link
                             href={child.href}

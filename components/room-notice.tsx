@@ -7,7 +7,7 @@ export function RoomNotice({ title, text, children }: { title: string; text?: st
   return (
     <div className="grid flex-1 place-items-center p-6 text-center">
       <div className="grid max-w-md justify-items-center gap-3">
-        <h1 className="text-lg font-semibold text-balance">{title}</h1>
+        <h1 className="font-display text-xl text-balance">{title}</h1>
         {text && <p className="text-sm text-pretty text-white/70">{text}</p>}
         {children}
       </div>

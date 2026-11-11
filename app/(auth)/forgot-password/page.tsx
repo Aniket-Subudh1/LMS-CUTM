@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
       <div className="grid justify-items-center gap-4 text-center">
         <PageIcon name="envelope" className="size-16" />
         <div className="grid gap-2">
-          <h1 className="text-3xl leading-tight font-semibold tracking-tight">Forgot your password?</h1>
+          <h1 className="font-display text-3xl leading-tight">Forgot your password?</h1>
           <p className="text-muted-foreground text-sm text-balance">
             Enter your university email. We will send you a link to choose a new password.
           </p>
@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
             autoComplete="username"
             placeholder="name@cutm.ac.in"
             required
-            className="bg-card h-10 rounded-md pl-3"
+            className="h-10"
           />
         </Field>
       </ActionForm>

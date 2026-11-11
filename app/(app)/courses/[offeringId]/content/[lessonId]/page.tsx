@@ -696,7 +696,7 @@ function Player({
                   Module {moduleIndex + 1} · {unit.title} · Lesson {inModule + 1} of {unit.lessons.length}
                 </p>
               )}
-              <h1 className="text-xl font-semibold tracking-tight text-balance">{lesson.title}</h1>
+              <h1 className="font-display text-xl text-balance">{lesson.title}</h1>
             </div>
             <div className="flex gap-2">
               {previous && (

@@ -21,7 +21,7 @@ export default function LoginPage({ searchParams }: PageProps<'/login'>) {
       <div className="grid justify-items-center gap-4 text-center">
         <PageIcon name="signin" className="size-16" />
         <div className="grid gap-2">
-          <h1 className="text-3xl leading-tight font-semibold tracking-tight">Sign in to your account</h1>
+          <h1 className="font-display text-3xl leading-tight">Sign in to your account</h1>
           <p className="text-muted-foreground text-sm">Use your university email address.</p>
         </div>
       </div>
@@ -36,7 +36,7 @@ export default function LoginPage({ searchParams }: PageProps<'/login'>) {
             autoComplete="username"
             placeholder="name@cutm.ac.in"
             required
-            className="bg-card h-10 rounded-md pl-3"
+            className="h-10"
           />
         </Field>
         <Field name="password" label="Password">
@@ -44,7 +44,7 @@ export default function LoginPage({ searchParams }: PageProps<'/login'>) {
             name="password"
             autoComplete="current-password"
             required
-            className="bg-card h-10 rounded-md pl-3"
+            className="h-10"
           />
         </Field>
       </ActionForm>

@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import { BellIcon, CalendarBlankIcon, CaretDownIcon, SignOutIcon, UserCircleIcon } from '@phosphor-icons/react/ssr';
 import { logout } from '@/app/(auth)/actions';
 import { AppBreadcrumb, AppNav } from '@/components/app-nav';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { UniversityLogo } from '@/components/university-logo';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -33,6 +34,10 @@ import { unreadCount } from '@/lib/data/notifications';
 import { formatLongDate, initials, ROLE_LABEL } from '@/lib/format';
 import { ROLES } from '@/lib/schemas/common';
 
+// DSW's header pill: a hairline and a faint translucent fill that deepens on hover.
+const PILL =
+  'border-foreground/12 bg-foreground/[0.04] text-foreground/80 hover:bg-foreground/[0.08] hover:text-foreground focus-visible:ring-ring/50 shrink-0 rounded-full border transition-colors outline-none focus-visible:ring-[3px]';
+
 async function UserMenu() {
   const viewer = await getViewer();
   if (!viewer) return null;
@@ -44,32 +49,32 @@ async function UserMenu() {
       <Link
         href="/notifications"
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
-        className="ring-border hover:bg-muted focus-visible:ring-ring relative grid size-10 shrink-0 place-items-center rounded-full ring-1 transition-colors outline-none focus-visible:ring-2"
+        className={`${PILL} relative grid size-9 place-items-center`}
       >
-        <BellIcon className="size-5" />
+        <BellIcon className="size-4" />
         {unread > 0 && (
-          <span className="bg-primary text-primary-foreground ring-sidebar absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.6875rem] font-semibold tabular-nums ring-2">
+          <span className="bg-destructive ring-background absolute -top-1 -right-1 grid h-4.5 min-w-4.5 place-items-center rounded-full px-1 text-[0.625rem] font-semibold text-white tabular-nums ring-2">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
       </Link>
       <DropdownMenu>
-        <DropdownMenuTrigger className="ring-border hover:bg-muted data-[state=open]:bg-muted focus-visible:ring-ring flex shrink-0 items-center gap-2.5 rounded-full p-1 ring-1 transition-colors outline-none focus-visible:ring-2 md:pr-3">
-          <Avatar className="size-9">
-            <AvatarFallback className="bg-primary text-primary-foreground text-sm font-semibold">
+        <DropdownMenuTrigger
+          className={`${PILL} data-[state=open]:bg-foreground/[0.08] flex h-9 items-center gap-2 p-1 md:pr-3`}
+        >
+          <Avatar className="size-7">
+            <AvatarFallback className="bg-primary text-primary-foreground text-[0.6875rem] font-bold">
               {initials(viewer.name)}
             </AvatarFallback>
           </Avatar>
-          <span className="sr-only grid text-left leading-tight md:not-sr-only">
-            <span className="max-w-44 truncate text-sm font-semibold">{viewer.name}</span>
-            <span className="text-muted-foreground max-w-44 truncate text-xs">{viewer.email}</span>
-          </span>
+          <span className="sr-only max-w-44 truncate text-[0.8125rem] font-medium md:not-sr-only">{viewer.name}</span>
           <CaretDownIcon className="text-muted-foreground size-4 max-md:hidden" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60 rounded-xl [--radius:0.75rem]">
+        <DropdownMenuContent align="end" className="w-60">
           <DropdownMenuLabel className="grid font-normal">
             <span className="truncate font-medium">{viewer.name}</span>
-            <span className="text-muted-foreground truncate text-xs">{role && ROLE_LABEL[role]}</span>
+            <span className="text-muted-foreground truncate text-xs">{viewer.email}</span>
+            <span className="eyebrow mt-1 truncate">{role && ROLE_LABEL[role]}</span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
@@ -100,7 +105,7 @@ async function Nav() {
 async function Today() {
   await connection();
   return (
-    <p className="text-muted-foreground ring-border flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm ring-1 max-lg:hidden">
+    <p className={`${PILL} flex h-9 items-center gap-2 px-3.5 text-[0.8125rem] font-medium max-lg:hidden`}>
       <CalendarBlankIcon className="size-4" />
       {formatLongDate(new Date())}
     </p>
@@ -110,26 +115,28 @@ async function Today() {
 export default function AppLayout({ children }: LayoutProps<'/'>) {
   return (
     <SidebarProvider className="[--sidebar-width:16rem]!">
-      {/* The app shell keeps its rounder corners (12 px base) while the pages use 6 px (Aniket, 17 Oct 2026). The
-          variable is set on the header and content, not on <Sidebar>, because the phone sheet drops its className. */}
-      <Sidebar collapsible="icon" className="group-data-[side=left]:border-r-0">
-        <SidebarHeader className="px-3 pt-5 pb-2 [--radius:0.75rem] group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:py-3">
+      {/* The DSW shell (Aniket, 12 Nov 2026): the sidebar is the page colour with a hairline on its right. */}
+      <Sidebar collapsible="icon">
+        <SidebarHeader className="px-3 pt-4 pb-0 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:pt-3">
           <Link
             href="/home"
-            className="focus-visible:ring-ring from-primary/[0.04] to-primary/[0.11] ring-primary/12 flex items-center gap-3.5 rounded-2xl bg-linear-to-br px-3.5 py-3 ring-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:bg-none group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:ring-0 focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring/50 flex items-center gap-3 rounded-xl p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 focus-visible:ring-[3px] focus-visible:outline-none"
           >
-            <span className="bg-card ring-primary/12 grid h-16 w-12 shrink-0 place-items-center rounded-xl ring-1 group-data-[collapsible=icon]:size-auto group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:ring-0">
-              <UniversityLogo priority sizes="32px" className="w-8" />
+            <span className="grid h-11 w-9 shrink-0 place-items-center rounded-[10px] bg-white ring-1 ring-black/5">
+              <UniversityLogo priority sizes="24px" className="w-6" />
             </span>
-            <span className="grid min-w-0 gap-0.5 leading-tight group-data-[collapsible=icon]:sr-only">
-              <span className="text-[0.9375rem] font-semibold tracking-tight">
-                Centurion <span className="text-primary font-bold">LMS</span>
+            <span className="grid min-w-0 gap-1 leading-none group-data-[collapsible=icon]:sr-only">
+              <span className="font-display text-[1.0625rem]">
+                Centurion <span className="text-muted-foreground">LMS</span>
               </span>
-              <span className="text-muted-foreground text-xs leading-snug">Learning Management System</span>
+              <span className="text-muted-foreground font-mono text-[0.5625rem] tracking-[0.12em] whitespace-nowrap uppercase">
+                Learning Management System
+              </span>
             </span>
           </Link>
         </SidebarHeader>
-        <SidebarContent className="pt-4 [--radius:0.75rem]">
+        <SidebarSeparator className="mx-4 mt-2 group-data-[collapsible=icon]:mx-2 data-[orientation=horizontal]:w-auto" />
+        <SidebarContent className="pt-3">
           <Suspense
             fallback={
               <SidebarMenu className="px-3">
@@ -145,7 +152,7 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
         {/* Profile and Sign out stay in view however long the menu above them is (an admin's scrolls on a laptop),
             set off from it by a rule (Aniket, 23 Oct 2026). */}
         <SidebarSeparator className="mx-4 group-data-[collapsible=icon]:mx-2 data-[orientation=horizontal]:w-auto" />
-        <SidebarFooter className="p-0 [--radius:0.75rem]">
+        <SidebarFooter className="p-0">
           <Suspense
             fallback={
               <SidebarMenu className="px-3 pt-2 pb-4">
@@ -159,24 +166,24 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>
-      <SidebarInset className="bg-sidebar">
-        {/* The panel's round top-left corner scrolls away under this sticky header; the header's ::after paints the
-            same quarter-round in the frame colour, so the corner stays round while the page scrolls. */}
-        <header className="bg-sidebar sticky top-0 z-10 flex h-16 shrink-0 items-center gap-3 px-4 after:pointer-events-none after:absolute after:top-full after:left-0 after:size-7 after:bg-[radial-gradient(circle_at_100%_100%,transparent_calc(1.75rem_-_0.5px),var(--sidebar)_1.75rem)] max-md:after:hidden sm:px-6 lg:px-8">
-          <SidebarTrigger className="ring-border size-10 rounded-full ring-1" />
+      <SidebarInset className="bg-background">
+        {/* DSW's sticky header: the page colour, translucent and blurred over what scrolls under it, on a hairline. */}
+        <header className="bg-background/75 sticky top-0 z-10 flex h-16 shrink-0 items-center gap-3 border-b px-4 backdrop-blur-md sm:px-6 lg:px-8">
+          <SidebarTrigger className={`${PILL} size-9`} />
           <Suspense fallback={<Skeleton className="h-4 w-24" />}>
             <AppBreadcrumb />
           </Suspense>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-2">
             <Suspense>
               <Today />
             </Suspense>
-            <Suspense fallback={<Skeleton className="h-11 w-24 rounded-full" />}>
+            <ThemeToggle />
+            <Suspense fallback={<Skeleton className="h-9 w-24 rounded-full" />}>
               <UserMenu />
             </Suspense>
           </div>
         </header>
-        <div className="bg-background motion-safe:animate-in motion-safe:fade-in-0 min-w-0 flex-1 px-4 py-6 motion-safe:duration-500 sm:px-6 md:rounded-tl-[1.75rem] lg:px-8 lg:py-8 xl:px-10">
+        <div className="motion-safe:animate-in motion-safe:fade-in-0 min-w-0 flex-1 px-4 py-6 motion-safe:duration-500 sm:px-6 lg:px-8 lg:py-8 xl:px-10">
           {children}
         </div>
       </SidebarInset>

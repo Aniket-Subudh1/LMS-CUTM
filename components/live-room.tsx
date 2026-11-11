@@ -2577,7 +2577,7 @@ function ReadyToJoin({
         <div className="grid content-start gap-4">
           <div className="grid gap-1.5">
             <p className="text-xs font-medium tracking-wide text-white/60 uppercase">Ready to join?</p>
-            <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
+            <h1 className="font-display text-2xl text-balance">{title}</h1>
             {course && <p className="text-sm text-white/70">{course}</p>}
           </div>
           <Button size="lg" onClick={() => onJoin(camera, microphone)} className="w-full sm:w-max">

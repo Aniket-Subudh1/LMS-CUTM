@@ -47,7 +47,7 @@ async function ResetForm({ searchParams }: { searchParams: PageProps<'/reset-pas
       <div className="grid gap-8">
         <div className="grid justify-items-center gap-3 text-center">
           <PageIcon name="missing" className="size-16" />
-          <h1 className="text-3xl leading-tight font-semibold tracking-tight">Link not valid</h1>
+          <h1 className="font-display text-3xl leading-tight">Link not valid</h1>
           <p className="text-muted-foreground text-sm">This link has expired or was already used.</p>
         </div>
         <Button asChild className="h-10 rounded-md">
@@ -62,7 +62,7 @@ async function ResetForm({ searchParams }: { searchParams: PageProps<'/reset-pas
       <div className="grid justify-items-center gap-4 text-center">
         <PageIcon name="key" className="size-16" />
         <div className="grid gap-2">
-          <h1 className="text-3xl leading-tight font-semibold tracking-tight">
+          <h1 className="font-display text-3xl leading-tight">
             {invite ? 'Set up your account' : 'Choose a new password'}
           </h1>
           <p className="text-muted-foreground text-sm text-balance">
@@ -82,7 +82,7 @@ async function ResetForm({ searchParams }: { searchParams: PageProps<'/reset-pas
               required
               minLength={10}
               maxLength={128}
-              className="bg-card h-10 rounded-md pl-3"
+              className="h-10"
             />
           </Field>
           <ul className="grid gap-1 px-5 text-xs" aria-label="Password rules">
@@ -101,7 +101,7 @@ async function ResetForm({ searchParams }: { searchParams: PageProps<'/reset-pas
           </ul>
         </div>
         <Field name="confirm" label="Repeat the password">
-          <PasswordInput name="confirm" autoComplete="new-password" required className="bg-card h-10 rounded-md pl-3" />
+          <PasswordInput name="confirm" autoComplete="new-password" required className="h-10" />
         </Field>
       </ActionForm>
     </div>

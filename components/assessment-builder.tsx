@@ -183,7 +183,7 @@ export async function AssessmentBuilder({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="grid min-w-0 gap-1.5">
             <ModeChip mode={a.mode} />
-            <h1 className="text-[1.0625rem] font-semibold tracking-tight text-balance">{a.title}</h1>
+            <h1 className="font-display text-xl text-balance">{a.title}</h1>
             <p className="text-muted-foreground text-[0.8125rem]">
               Opens {formatDateTime(a.opensAt)} · closes {formatDateTime(a.closesAt)} ·{' '}
               {a.durationMin ? formatDuration(a.durationMin * 60) : 'no time limit'} · {a.attemptsAllowed} attempt

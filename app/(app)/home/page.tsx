@@ -149,7 +149,7 @@ async function Home() {
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-        <h1 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
+        <h1 className="font-display flex items-center gap-2.5 text-xl">
           <PageIcon name="dashboard" className="size-8" />
           {greeting}, {viewer.name.split(' ')[0]}
         </h1>
@@ -691,8 +691,8 @@ function Tiles({ tiles }: { tiles: Tile[] }) {
               <PageIcon name={t.icon} className="size-8" />
             </span>
             <span className="grid min-w-0">
-              <span className="text-muted-foreground truncate text-xs">{t.label}</span>
-              <span className="text-lg leading-tight font-semibold tabular-nums">{t.value}</span>
+              <span className="eyebrow truncate">{t.label}</span>
+              <span className="mt-0.5 text-xl leading-tight font-semibold tracking-tight tabular-nums">{t.value}</span>
               {t.note && <span className="text-muted-foreground truncate text-[0.6875rem]">{t.note}</span>}
             </span>
           </>

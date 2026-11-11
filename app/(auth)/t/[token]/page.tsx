@@ -27,7 +27,7 @@ const CLOSED: Record<Exclude<LandingState, 'open'>, string> = {
   full: 'This link has been used as many times as it allows. Ask whoever sent it for a new one.',
 };
 
-const INPUT = 'bg-card h-10 rounded-md pl-3';
+const INPUT = 'h-10';
 
 export default function TestLinkPage({ params, searchParams }: PageProps<'/t/[token]'>) {
   return (
@@ -65,7 +65,7 @@ async function Landing({
           )}
           {landing.audience === 'guests' ? 'Open to registered guests' : 'For CUTM LMS users'} · {MODE_LABEL[test.mode]}
         </span>
-        <h1 className="text-3xl leading-tight font-semibold tracking-tight text-balance">{test.title}</h1>
+        <h1 className="font-display text-3xl leading-tight text-balance">{test.title}</h1>
         <p className="text-muted-foreground text-sm">{test.by}</p>
         <dl className="grid grid-cols-3 gap-2">
           {[

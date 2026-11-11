@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn';
 // Local change from shadcn 4.21.4: Phosphor icons.
 import { CaretDownIcon } from '@phosphor-icons/react/ssr';
 
-// Local change from shadcn 4.21.4: no shadow (08 §5.1).
+// Local change from shadcn 4.21.4: no shadow; DSW's field, a faint fill with 12 px corners (08 §5.1).
 function NativeSelect({
   className,
   size = 'default',
@@ -18,7 +18,7 @@ function NativeSelect({
         data-slot="native-select"
         data-size={size}
         className={cn(
-          'border-input selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 bg-card h-8 w-full min-w-0 appearance-none rounded-md border px-2.5 py-1 pr-8 text-sm transition-[color,box-shadow] outline-none disabled:pointer-events-none disabled:cursor-not-allowed data-[size=sm]:h-7 data-[size=sm]:py-0.5',
+          'border-input selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground bg-foreground/[0.04] hover:bg-foreground/[0.07] h-9 w-full min-w-0 appearance-none rounded-xl border px-3.5 py-1 pr-9 text-sm transition-[color,box-shadow] outline-none disabled:pointer-events-none disabled:cursor-not-allowed data-[size=sm]:h-8 data-[size=sm]:py-0.5',
           'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
           'aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
           className,
@@ -26,7 +26,7 @@ function NativeSelect({
         {...props}
       />
       <CaretDownIcon
-        className="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 opacity-50 select-none"
+        className="text-muted-foreground pointer-events-none absolute top-1/2 right-3.5 size-3.5 -translate-y-1/2 opacity-50 select-none"
         aria-hidden="true"
         data-slot="native-select-icon"
       />

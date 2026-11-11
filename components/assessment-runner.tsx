@@ -803,7 +803,7 @@ export function AssessmentRunner({
     return (
       <div className="grid min-h-dvh place-items-center p-4">
         <div className="surface grid max-w-md gap-3 p-6 text-center">
-          <h1 className="text-lg font-semibold">{closed}</h1>
+          <h1 className="font-display text-xl">{closed}</h1>
           <p className="text-muted-foreground text-sm">Your marks appear on the test’s page once they are published.</p>
           <Button onClick={() => router.replace(summary)}>Back to the test</Button>
         </div>
@@ -996,7 +996,7 @@ export function AssessmentRunner({
           <section className="surface grid gap-4 p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="grid gap-1">
-                <h1 className="text-[1.0625rem] font-semibold">Review before you hand in</h1>
+                <h1 className="font-display text-xl">Review before you hand in</h1>
                 <p className="text-muted-foreground text-[0.8125rem]">
                   Open any question to change it. Sections that are closed cannot change.
                 </p>

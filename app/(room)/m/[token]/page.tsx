@@ -95,7 +95,7 @@ async function Join({ params }: { params: PageProps<'/m/[token]'>['params'] }) {
         <div className="grid content-start gap-5">
           <div className="grid gap-1.5">
             <p className="text-xs font-medium tracking-wide text-white/60 uppercase">Centurion LMS · meeting</p>
-            <h1 className="text-2xl font-semibold tracking-tight text-balance">{session.title}</h1>
+            <h1 className="font-display text-2xl text-balance">{session.title}</h1>
             <p className="text-sm text-white/70">
               {when} · hosted by {link.hosts}
             </p>
