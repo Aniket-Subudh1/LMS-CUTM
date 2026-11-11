@@ -815,7 +815,7 @@ export function AssessmentRunner({
     <span
       className={cn(
         'inline-flex h-9 items-center gap-2 rounded-md px-3 text-base font-semibold tabular-nums',
-        warn ? 'bg-warning text-white' : 'bg-foreground text-background',
+        warn ? 'bg-warning text-background' : 'bg-foreground text-background',
       )}
     >
       <TimerIcon className="size-4" />
@@ -834,8 +834,9 @@ export function AssessmentRunner({
 
   return (
     <div
+      data-theme={prefs.contrast ? 'light' : undefined}
       className={cn(
-        'bg-background min-h-dvh',
+        'bg-background text-foreground min-h-dvh',
         p && 'print:hidden',
         prefs.contrast &&
           'bg-white text-black [&_.ring-border]:ring-black/60 [&_.surface]:ring-black/60 [&_.text-muted-foreground]:text-black',

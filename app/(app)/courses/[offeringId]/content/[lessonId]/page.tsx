@@ -607,7 +607,7 @@ function Player({
                     <span
                       className={cn(
                         'mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full',
-                        l.completed ? 'bg-success text-white' : 'ring-border bg-card ring-1',
+                        l.completed ? 'bg-success text-background' : 'ring-border bg-card ring-1',
                       )}
                     >
                       {l.completed && <CheckIcon weight="bold" className="size-2.5" />}

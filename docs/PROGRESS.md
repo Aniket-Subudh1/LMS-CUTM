@@ -102,6 +102,7 @@ Owner `@client` = Saneev Sir / CUTM; `@dev` = delivery team. "Blocks" names what
 | Q-58 | Most CUTM classes are in person. Should the theory attendance part (5 marks) come only from attendance recorded in the LMS — live classes, and in-person classes a teacher records as manual-attendance classes — or will attendance come from another system? | @client | LMS attendance only (A-162) | — | Open |
 | Q-59 | The file for the exam section shows internal marks at 2 dp (28.53), but a grade sheet adds the unrounded internal (28.5333…) to the external mark, since 07 §1 rounds only once, at the course percentage. A component total can then differ from the exam section's own sum in the second decimal. Should grade sheets use the 2 dp internal the exam section saw? | @client / @dev | Unrounded (07 §1) | — | Open |
 | Q-60 | `next build`'s standalone output copies `.env` into `.next/standalone`, and the server loads it after `.env.e2e`, so `npm run start:e2e` gets every variable `.env.e2e` lacks from the developer's `.env` — `OPENAI_API_KEY` among them. The e2e app can therefore call OpenAI (the AI buttons show there). Should `start:e2e` keep the dev `.env` out? | @dev | As is; no e2e spec presses an AI button | — | Open |
+| Q-61 | Submissions created before M04b (18 Oct 2026) have no `similar` field, and lean reads do not apply defaults, so `listSubmissions` (`lib/data/assessments.ts`, `d.similar.length`) throws and a teacher's Hand-ins page for such an assessment shows "Something went wrong". Found in the local e2e database (37 of 124 submissions) during the M12 walk; the hosted database may hold such submissions too. Backfill `similar: []` on the hosted database (a one-off `updateMany`), or read it defensively? | @dev | Not changed; the local e2e database was backfilled for the walk | Grading old assessments | Open |
 | Q-36 | After the first publish, a teacher's saved edits to the plan and calendar show on the Overview at once; publishing again only notifies and emails students (05 §3.8 keeps one plan per offering, no draft copy). Should students see only the last published version instead? That needs a draft copy of the plan and calendar | @client | As built: saved edits are visible; the Course plan page says so before publishing again (A-49) | — | Open |
 
 ## 4. Assumptions register
@@ -4197,4 +4198,44 @@ While picking the mock-ups, Aniket asked to "remove CUTM branding from everywher
 - `npm run build`: exit 0, no warnings.
 - Screens on the local e2e server, dark and light: `/login` signed out, and admin `/home`.
 - `grep -i "centurion|cutm lms"` over `app/ components/ lib/ worker/` finds none. The remaining `cutm` matches are the functional exceptions above.
+
+### 2026-11-12 · M12 · Live walk of every page, both themes · Claude Code
+
+Aniket asked to "make sure, testing live, each and every feature is redesigned". On the local e2e server (`npm run build`, `npm run start:e2e`, local `lms_e2e` database seeded with `npm run db:seed:e2e`, a throwaway local Redis), a crawler signed in through the login form as admin, HoD (`hod`), teacher (`faculty1`) and student (`student01`). It followed every in-app link, one page per route pattern, in dark and in light. On each page it checked automatically for:
+- light boxes left in the dark theme
+- text under 2.6 : 1 contrast (translucent fills blended over what is under them)
+- the old blue primary
+- the Inter font
+- page errors
+
+It took a screenshot of each, and I read every screenshot on contact sheets.
+
+**Reached**
+- Admin: 55 route patterns. HoD: 28. Teacher: 32. Student: 20.
+- By hand, for pages no link reaches:
+  - a hand-in's grading page, the live monitor, results and the test editor
+  - a project board
+  - a live class room (ended)
+  - forgot and reset password, a test share link, a certificate check, the 404
+  - a student's pre-start lobby and the test runner itself (on a copy of a quiz made open in the local database)
+
+**Fixed** (pages the restyle had missed)
+- `app/(app)/courses/[offeringId]/live/page.tsx`: the "Live now" banner was a gradient from the primary colour, which is white in dark. It is now the black `brand-aurora` panel with DSW's red live dot, and the Join button is white with black text (it was `text-primary` on white).
+- `bg-success text-white` → `text-background` on completed lesson and checklist marks, and `bg-warning text-white` → `text-background` on the runner's timer. White text is unreadable on the dark theme's lighter green and amber.
+- The notification count in the header uses `text-background` on red for the same reason.
+- `components/assessment-runner.tsx`: high-contrast mode forced white over cards that are near-black in dark. The runner now sets `data-theme="light"` on itself in that mode, and `app/globals.css` gives `[data-theme='light']` the light tokens as well as `:root`.
+
+**Found, not changed**
+- Q-61: the Hand-ins page crashes on submissions made before M04b (they lack `similar`). This was there before the restyle, and only the local e2e data was backfilled.
+- Three automated findings were false positives: a screen-reader-only label, and the white chart and progress bars of the black-and-white design.
+
+**Not walked**
+- A live call with people in it, and video playback, because there is no LiveKit or S3 here.
+- A meeting's guest link: the e2e data has no meeting.
+
+**Verification**
+- `npm run typecheck`: exit 0.
+- `npx eslint` on the changed files: exit 0.
+- `npm run build`: exit 0, no warnings.
+- The crawler and screenshots are in the session's scratchpad, not the repository.
 

@@ -776,7 +776,7 @@ function Learn({
                 <span
                   className={cn(
                     'grid size-6 shrink-0 place-items-center rounded-sm text-xs font-semibold tabular-nums',
-                    done ? 'bg-success text-white' : active ? 'text-primary font-bold' : 'text-muted-foreground',
+                    done ? 'bg-success text-background' : active ? 'text-primary font-bold' : 'text-muted-foreground',
                   )}
                 >
                   {done ? <CheckIcon weight="bold" className="size-3.5" /> : i + 1}
@@ -822,7 +822,7 @@ function Learn({
                       className={cn(
                         'grid size-6 shrink-0 place-items-center rounded-full',
                         lesson.completed
-                          ? 'bg-success text-white'
+                          ? 'bg-success text-background'
                           : upNext
                             ? 'bg-primary text-primary-foreground'
                             : 'ring-border ring-1',

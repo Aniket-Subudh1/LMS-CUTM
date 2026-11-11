@@ -66,7 +66,7 @@ export function Checklist({
                 className={cn(
                   'grid size-6 shrink-0 place-items-center rounded-full text-[0.6875rem] font-semibold',
                   step.done
-                    ? 'bg-success text-white'
+                    ? 'bg-success text-background'
                     : current
                       ? 'bg-foreground text-background'
                       : 'ring-border text-muted-foreground ring-1',

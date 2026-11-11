@@ -53,7 +53,7 @@ async function UserMenu() {
       >
         <BellIcon className="size-4" />
         {unread > 0 && (
-          <span className="bg-destructive ring-background absolute -top-1 -right-1 grid h-4.5 min-w-4.5 place-items-center rounded-full px-1 text-[0.625rem] font-semibold text-white tabular-nums ring-2">
+          <span className="bg-destructive text-background ring-background absolute -top-1 -right-1 grid h-4.5 min-w-4.5 place-items-center rounded-full px-1 text-[0.625rem] font-semibold tabular-nums ring-2">
             {unread > 99 ? '99+' : unread}
           </span>
         )}

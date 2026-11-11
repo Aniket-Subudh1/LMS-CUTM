@@ -87,8 +87,10 @@
 
 /* The DSW (Devsomeware) look, chosen by Aniket on 12 Nov 2026 ("everything exactly as DSW"): black and white with
    hairlines, a film-grain texture, pill buttons and DSW's violet → blue → amber gradient on calls to action. Dark is
-   DSW itself; light is the same design on paper. See docs/08-UI-SYSTEM.md §4. */
-:root {
+   DSW itself; light is the same design on paper. See docs/08-UI-SYSTEM.md §4. A subtree can take the light theme with
+   data-theme="light" (the test runner's high-contrast mode). */
+:root,
+[data-theme='light'] {
   --radius: 0.75rem;
   --background: #f4f4f1;
   --foreground: #0c0c0d;

@@ -105,13 +105,16 @@ function LiveNow({ session, list, href }: { session: SessionList['live'][number]
   // follows the class from its page. Staff also keep the class page, where attendance is taken.
   const joins = list.view === 'student' || list.canManage;
   return (
-    <section className="from-primary flex flex-wrap items-center justify-between gap-4 rounded-lg bg-linear-to-r to-[oklch(0.45_0.2_263)] p-5 text-white sm:p-6">
+    <section className="brand-aurora flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 text-white ring-1 ring-white/10 sm:p-6">
       <div className="grid gap-1">
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-sm bg-white/15 px-2 py-0.5 text-xs font-medium">
-          <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" />
+        <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 font-mono text-[0.625rem] tracking-[0.2em] uppercase">
+          <span className="relative flex size-1.5">
+            <span className="absolute inset-0 rounded-full bg-red-400 motion-safe:animate-ping" />
+            <span className="relative size-1.5 rounded-full bg-red-500" />
+          </span>
           Live now
         </span>
-        <h2 className="text-lg font-semibold">{session.title}</h2>
+        <h2 className="font-display text-xl">{session.title}</h2>
         <p className="text-sm text-white/80">
           Started {formatTime(session.startedAt ?? session.scheduledStart)}
           {list.view !== 'student' && ` · ${session.inClass} of ${list.enrolled} students in class`}
@@ -125,7 +128,7 @@ function LiveNow({ session, list, href }: { session: SessionList['live'][number]
             </Link>
           </Button>
         )}
-        <Button asChild className="text-primary bg-white hover:bg-white/90">
+        <Button asChild className="bg-white text-black hover:bg-white/90">
           {joins ? (
             <a href={`${href}/room`} target="_blank" rel="noopener">
               Join class <ArrowSquareOutIcon />
