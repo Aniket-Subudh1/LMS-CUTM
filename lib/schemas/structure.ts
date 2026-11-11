@@ -431,6 +431,16 @@ export const SetOfferingCover = z.object({
 });
 export const OfferingRef = z.object({ offeringId: objectId });
 
+// M14 (ROL-04): an offering's teaching assistants, by faculty account; at most this many.
+export const MAX_ASSISTANTS = 10;
+export const SetOfferingAssistants = z.object({
+  offeringId: objectId,
+  'assistants[]': z.preprocess(
+    (v) => (v === undefined ? [] : v),
+    z.array(objectId).max(MAX_ASSISTANTS, `An offering has at most ${MAX_ASSISTANTS} teaching assistants.`),
+  ),
+});
+
 // --- Users (M01 T8) ---
 
 const userRoles = z.preprocess(

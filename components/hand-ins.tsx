@@ -81,7 +81,7 @@ export async function HandInsView({
                   {counts.toGrade} still need{counts.toGrade === 1 ? 's' : ''} grading
                 </span>
               )}
-              {list.canTeach && ready ? (
+              {list.canPublish && ready ? (
                 <ActionForm
                   action={publishResults}
                   submitLabel="Publish results"

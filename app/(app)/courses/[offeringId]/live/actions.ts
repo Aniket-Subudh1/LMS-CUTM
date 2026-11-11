@@ -4,7 +4,7 @@ import { refresh } from 'next/cache';
 import mongoose, { Types } from 'mongoose';
 import { action } from '@/lib/action';
 import { writeAudit } from '@/lib/audit';
-import { requireTeach } from '@/lib/auth/access';
+import { requireInstructor } from '@/lib/auth/access';
 import { endLiveSession, START_EARLY_MS } from '@/lib/data/live';
 import { notify } from '@/lib/data/notify';
 import { db } from '@/lib/db';
@@ -31,7 +31,16 @@ async function getOffering(offeringId: string) {
 async function findSession(offeringId: string, sessionId: string) {
   const session = await LiveSession.findOne(
     { _id: sessionId, offeringId },
-    { title: 1, status: 1, scheduledStart: 1, scheduledEnd: 1, startedAt: 1, roomName: 1, attendanceMode: 1, breakout: 1 },
+    {
+      title: 1,
+      status: 1,
+      scheduledStart: 1,
+      scheduledEnd: 1,
+      startedAt: 1,
+      roomName: 1,
+      attendanceMode: 1,
+      breakout: 1,
+    },
   ).lean();
   if (!session) throw new AppError('NOT_FOUND', 'Live class not found.');
   return session;
@@ -66,7 +75,7 @@ async function tellStudents(offeringId: string, kind: NotificationKind, title: s
 
 // CRS-04, T3.
 export const scheduleSession = action({ input: ScheduleSession, roles: TEACH }, async (input, viewer) => {
-  await requireTeach(viewer, input.offeringId);
+  await requireInstructor(viewer, input.offeringId);
   await db();
   const offering = await getOffering(input.offeringId);
   if (offering.status !== 'active') {
@@ -101,7 +110,7 @@ export const scheduleSession = action({ input: ScheduleSession, roles: TEACH }, 
 
 // M03 decision 1: a class can be changed until it starts; students are told when its title or time changes.
 export const updateSession = action({ input: UpdateSession, roles: TEACH }, async (input, viewer) => {
-  await requireTeach(viewer, input.offeringId);
+  await requireInstructor(viewer, input.offeringId);
   await db();
   const [offering, current] = await Promise.all([
     getOffering(input.offeringId),
@@ -137,7 +146,7 @@ export const updateSession = action({ input: UpdateSession, roles: TEACH }, asyn
 });
 
 export const cancelSession = action({ input: SessionRef, roles: TEACH }, async ({ offeringId, sessionId }, viewer) => {
-  await requireTeach(viewer, offeringId);
+  await requireInstructor(viewer, offeringId);
   await db();
   const [offering, session] = await Promise.all([getOffering(offeringId), findSession(offeringId, sessionId)]);
   const written = await LiveSession.updateOne(
@@ -159,7 +168,7 @@ export const cancelSession = action({ input: SessionRef, roles: TEACH }, async (
 
 // M03b T6: a cancelled class goes back on the timetable while its start is still ahead; students are told.
 export const restoreSession = action({ input: SessionRef, roles: TEACH }, async ({ offeringId, sessionId }, viewer) => {
-  await requireTeach(viewer, offeringId);
+  await requireInstructor(viewer, offeringId);
   await db();
   const [offering, session] = await Promise.all([getOffering(offeringId), findSession(offeringId, sessionId)]);
   if (session.status === 'scheduled') return refresh();
@@ -185,7 +194,7 @@ export const restoreSession = action({ input: SessionRef, roles: TEACH }, async 
 // M03b T6, 09 §6: a class that never ran — cancelled, or not held by its end — and has no attendance row can be
 // removed for good, audited. A class that is still ahead is cancelled first, so its students are told.
 export const deleteSession = action({ input: SessionRef, roles: TEACH }, async ({ offeringId, sessionId }, viewer) => {
-  await requireTeach(viewer, offeringId);
+  await requireInstructor(viewer, offeringId);
   await db();
   const session = await findSession(offeringId, sessionId);
   const now = new Date();
@@ -230,7 +239,7 @@ export const deleteSession = action({ input: SessionRef, roles: TEACH }, async (
 
 // T3: from 15 minutes before the start until the scheduled end; a second click finds the class live.
 export const startSession = action({ input: SessionRef, roles: TEACH }, async ({ offeringId, sessionId }, viewer) => {
-  await requireTeach(viewer, offeringId);
+  await requireInstructor(viewer, offeringId);
   await db();
   const [offering, session] = await Promise.all([getOffering(offeringId), findSession(offeringId, sessionId)]);
   if (session.status === 'live') return refresh();
@@ -262,7 +271,7 @@ export const startSession = action({ input: SessionRef, roles: TEACH }, async ({
 
 // T3: from the class page; the room's own "End class for everyone" is endRoom (app/(room)/actions.ts).
 export const endSession = action({ input: SessionRef, roles: TEACH }, async ({ offeringId, sessionId }, viewer) => {
-  await requireTeach(viewer, offeringId);
+  await requireInstructor(viewer, offeringId);
   await db();
   await endLiveSession(await findSession(offeringId, sessionId));
   refresh();
@@ -272,7 +281,7 @@ export const endSession = action({ input: SessionRef, roles: TEACH }, async ({ o
 export const markAttendance = action(
   { input: MarkAttendance, roles: TEACH },
   async ({ offeringId, sessionId, marks }, viewer) => {
-    await requireTeach(viewer, offeringId);
+    await requireInstructor(viewer, offeringId);
     await db();
     const [offering, session] = await Promise.all([getOffering(offeringId), findSession(offeringId, sessionId)]);
     // AC-M03-06: a skill course's attendance comes from time in class only.

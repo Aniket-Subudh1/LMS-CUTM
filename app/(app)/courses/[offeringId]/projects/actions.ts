@@ -4,7 +4,7 @@ import { refresh } from 'next/cache';
 import mongoose, { Types } from 'mongoose';
 import { action } from '@/lib/action';
 import { writeAudit } from '@/lib/audit';
-import { offeringAccess, requireTeach } from '@/lib/auth/access';
+import { instructs, offeringAccess, requireInstructor } from '@/lib/auth/access';
 import type { Viewer } from '@/lib/auth/session';
 import { policyOf } from '@/lib/data/internal-marks';
 import { notify } from '@/lib/data/notify';
@@ -42,13 +42,14 @@ import {
 const TEACH = ['admin', 'faculty'] as const;
 const DAY_MS = 86_400_000;
 
-// A project of a course with project credits; `teach` is required unless `member` lets a team member in.
-async function readProject(viewer: Viewer, projectId: string, allow: 'teach' | 'member') {
+// A project of a course with project credits; `teach` is required unless `member` lets a team member in. M14: the
+// class's teaching assistants run projects too, but review marks (`lead`) are its teachers' (they feed the rubric).
+async function readProject(viewer: Viewer, projectId: string, allow: 'lead' | 'teach' | 'member') {
   await db();
   const project = await Project.findById(projectId).lean();
   if (!project) throw new AppError('NOT_FOUND', 'Project not found.');
   const access = await offeringAccess(viewer, String(project.offeringId));
-  const teaches = access === 'teach' || viewer.roles.includes('admin');
+  const teaches = allow === 'lead' ? access === 'teach' || viewer.roles.includes('admin') : instructs(viewer, access);
   const member = project.memberIds.some((m) => m.equals(viewer.id));
   if (!teaches && !(allow === 'member' && member)) {
     throw new AppError('FORBIDDEN', 'Only the class’s teachers can change this project.');
@@ -62,7 +63,7 @@ const pathOf = (offeringId: string | Types.ObjectId, projectId: string | Types.O
 // T3: a team's project. Its members are active students of the class, each in one project only; its guide is one of
 // the class's faculty; its mode is the class's.
 export const saveProject = action({ input: SaveProject, roles: TEACH }, async (input, viewer) => {
-  await requireTeach(viewer, input.offeringId);
+  await requireInstructor(viewer, input.offeringId);
   await db();
   const offering = await Offering.findById(input.offeringId, { credits: 1, projectMode: 1, facultyIds: 1 }).lean();
   if (!offering || offering.credits.project === 0 || !offering.projectMode) {
@@ -338,7 +339,7 @@ export const saveReviewMarks = action({ input: SaveReviewMarks, roles: TEACH }, 
   await db();
   const review = await ProjectReview.findById(input.reviewId, { projectId: 1, offeringId: 1, marks: 1 }).lean();
   if (!review) throw new AppError('NOT_FOUND', 'Review not found.');
-  const { project } = await readProject(viewer, String(review.projectId), 'teach');
+  const { project } = await readProject(viewer, String(review.projectId), 'lead');
   await assertUnlocked(review.offeringId);
   const keys = RUBRICS.project;
   const students = input['student[]'];

@@ -20,6 +20,18 @@
 - **HoD:** also *manages* their own department's offerings on the Offerings page: create them for the department's programmes, change their teachers, open and close them, and delete a draft. Each is checked with `managesDepartment`, and teacher changes are audited (`offering.faculty_changed`).
 - **Admin only:** everything else under administration — schools, users, settings, locks, exams, imports and the evaluation policy refresh.
 
+**Teaching assistants (M14, ROL-04).** A faculty account listed in an offering's `assistantIds` gets `assist` from `offeringAccess`.
+- **Allowed** (`requireInstructor`, or `instructs()` in a page): the class's day-to-day work, as F above — lessons and modules and their uploads, live classes and attendance (hosting the room), assessments (build, open, grade, proctor, end attempts, AI drafts), projects, tasks and reviews, the question bank, recompute requests.
+- **Refused** (`requireTeach` accepts only the offering's teachers and admins):
+  - enrolment changes;
+  - the teaching assistants themselves;
+  - the course plan and its publishing;
+  - rubric marks and project review marks;
+  - publishing results and the result rules;
+  - changing what an assessment counts toward;
+  - the cover.
+- **Who chooses them:** the class's teachers, admins and the department's head (`setOfferingAssistants`, audited `offering.assistants_changed`).
+
 | Capability | Student | Faculty | HoD | Admin | Support |
 |---|---|---|---|---|---|
 | Departments, programs, outcome titles, baskets, curriculum, batches, terms | — | — | ○ | ✔ | — |
@@ -88,7 +100,7 @@ Every exported DAL function and every action applies these filters; integration 
 
 | Data | Student (`learn`) | Faculty (`teach`) | HoD (`oversee`) | Admin |
 |---|---|---|---|---|
-| Offerings list | `_id ∈ enrollments(studentId = me, status active)` and offering `status ∈ {active, completed}` | `facultyIds ∋ me` | `departmentId ∈ overseenDepartments(me)`: a HoD's department, a dean's school's departments (M14) | all |
+| Offerings list | `_id ∈ enrollments(studentId = me, status active)` and offering `status ∈ {active, completed}` | `facultyIds ∋ me` or `assistantIds ∋ me` (M14) | `departmentId ∈ overseenDepartments(me)`: a HoD's department, a dean's school's departments (M14) | all |
 | Lessons | `published = true` | all of the offering | all | all |
 | Assessments | `status ≠ draft` | all | all | all |
 | Submissions | `studentId = me` | offering's | offering's | all |

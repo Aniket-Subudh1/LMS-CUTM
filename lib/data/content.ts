@@ -1,7 +1,7 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { Types } from 'mongoose';
-import { offeringAccess, type OfferingAccess } from '@/lib/auth/access';
+import { instructs, type OfferingAccess, offeringAccess } from '@/lib/auth/access';
 import { requireViewer } from '@/lib/auth/session';
 import { db } from '@/lib/db';
 import { attendancePct } from '@/lib/domain/attendance';
@@ -99,7 +99,7 @@ export async function getContent(offeringId: string): Promise<Content> {
   return {
     offeringId,
     access,
-    canTeach: access === 'teach' || viewer.roles.includes('admin'),
+    canTeach: instructs(viewer, access),
     category: offering.category,
     modules: learn ? modules.filter((m) => m.lessons.length > 0) : modules,
   };

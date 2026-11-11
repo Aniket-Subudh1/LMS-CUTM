@@ -11,7 +11,7 @@ import {
 } from '@phosphor-icons/react/ssr';
 import { z } from 'zod';
 import Loading from '../../../loading';
-import { addStudent, changeEnrollments, setEnrollmentStatus } from '../../actions';
+import { addStudent, changeEnrollments, setEnrollmentStatus, setOfferingAssistants } from '../../actions';
 import { requestEngagement } from './actions';
 import { ActionForm, Field, FieldErrors } from '@/components/action-form';
 import { DataTable } from '@/components/data-table';
@@ -19,6 +19,7 @@ import { EngagementMark } from '@/components/engagement-mark';
 import { FilterForm } from '@/components/filter-form';
 import { FormDialog } from '@/components/form-dialog';
 import { PageIcon } from '@/components/page-icon';
+import { PeoplePicker } from '@/components/people-picker';
 import { RowMenu } from '@/components/row-menu';
 import { Section } from '@/components/section';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -261,13 +262,20 @@ async function People({
       <Section
         icon={<PageIcon name="faculty" className="size-8" />}
         title="Teaching staff"
-        description="Who teaches this class. An administrator changes this from Offerings."
+        description="Who teaches this class, and its teaching assistants. Teachers change from Offerings."
+        action={workspace.canStaff && <AssistantsDialog workspace={workspace} />}
       >
-        {workspace.faculty.length === 0 ? (
+        {workspace.faculty.length === 0 && workspace.assistants.length === 0 ? (
           <p className="text-muted-foreground text-[0.8125rem]">No faculty assigned yet.</p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
-            {workspace.faculty.map((person) => (
+            {[
+              ...workspace.faculty.map((f) => ({
+                ...f,
+                role: f.coordinator ? 'Faculty · course coordinator' : 'Faculty',
+              })),
+              ...workspace.assistants.map((a) => ({ ...a, role: 'Teaching assistant' })),
+            ].map((person) => (
               <li key={person.id} className="flex min-w-0 items-center gap-3">
                 <Avatar className="size-9">
                   <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
@@ -277,7 +285,7 @@ async function People({
                 <span className="grid min-w-0">
                   <span className="truncate text-[0.8125rem] font-semibold">{person.name}</span>
                   <span className="text-muted-foreground truncate text-xs">
-                    {person.coordinator ? 'Faculty · course coordinator' : 'Faculty'} · {person.email}
+                    {person.role} · {person.email}
                   </span>
                 </span>
               </li>
@@ -514,6 +522,39 @@ function CsvDialog({ offeringId }: { offeringId: string }) {
         <Input name="file" type="file" accept=".csv,text/csv" required />
       </Field>
       <FieldErrors name="offeringId" />
+    </FormDialog>
+  );
+}
+
+// M14 (ROL-04): teaching assistants run lessons, live classes, assessments and projects, but not enrolment, the course
+// plan, rubric marks or publishing results.
+function AssistantsDialog({ workspace }: { workspace: Workspace }) {
+  return (
+    <FormDialog
+      trigger={
+        <Button variant="outline" size="sm">
+          <PageIcon name="people" className="size-4" /> Teaching assistants
+        </Button>
+      }
+      icon={<PageIcon name="faculty" className="size-8" />}
+      title="Teaching assistants"
+      description="They add lessons, run live classes and attendance, build and grade assessments, and run projects. Enrolment, the course plan, rubric marks and publishing results stay with the teachers."
+      action={setOfferingAssistants}
+      submitLabel="Save assistants"
+      successMessage="Teaching assistants saved."
+    >
+      <input type="hidden" name="offeringId" value={workspace.id} />
+      <div className="grid gap-2">
+        <PeoplePicker
+          name="assistants[]"
+          initial={workspace.assistants.map((a) => ({ id: a.id, name: a.name, detail: a.email, staff: true }))}
+          max={10}
+          scope="faculty"
+          placeholder="Search faculty by name or email"
+        />
+        <p className="text-muted-foreground text-xs">Up to 10 faculty accounts. Remove someone to take them off.</p>
+        <FieldErrors name="assistants[]" />
+      </div>
     </FormDialog>
   );
 }

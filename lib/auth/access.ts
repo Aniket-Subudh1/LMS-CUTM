@@ -13,7 +13,8 @@ import { Offering } from '@/lib/models/offering';
 import { TestGrant } from '@/lib/models/test-grant';
 import type { Viewer } from '@/lib/auth/session';
 
-export type OfferingAccess = 'teach' | 'learn' | 'oversee';
+// `assist` (M14, ROL-04): a teaching assistant listed on the offering.
+export type OfferingAccess = 'teach' | 'assist' | 'learn' | 'oversee';
 
 // M14 (ROL-01, ROL-02): the departments whose offerings the viewer oversees — a head of department's own, and every
 // department of a dean's school (at most a few dozen, so one bounded read). Admins oversee everything; callers check
@@ -76,10 +77,17 @@ export async function departmentScope(viewer: Viewer, picked: string | undefined
 export const offeringAccess = cache(async (viewer: Viewer, offeringId: string): Promise<OfferingAccess> => {
   if (!isValidObjectId(offeringId)) notFound();
   await db();
-  const offering = await Offering.findById(offeringId, { facultyIds: 1, departmentId: 1, status: 1 }).lean();
+  const offering = await Offering.findById(offeringId, {
+    facultyIds: 1,
+    assistantIds: 1,
+    departmentId: 1,
+    status: 1,
+  }).lean();
   if (!offering) notFound();
   if (viewer.roles.includes('admin')) return 'oversee';
   if (offering.facultyIds.some((id) => id.equals(viewer.id))) return 'teach';
+  // Offerings created before M14 have no assistantIds (a lean read applies no default).
+  if ((offering.assistantIds ?? []).some((id) => id.equals(viewer.id))) return 'assist';
   if ((await overseenDepartments(viewer)).some((id) => id.equals(offering.departmentId))) return 'oversee';
   // 09 §3: students see only active or completed offerings, though they are enrolled while it is still a draft.
   if (
@@ -91,9 +99,20 @@ export const offeringAccess = cache(async (viewer: Viewer, offeringId: string): 
   notFound();
 });
 
+// Whoever teaches the offering, and admins: the class's set-up and its marks (the course plan, enrolments, rubric
+// marks, publishing results, the cover). M14: a teaching assistant is refused here.
 export async function requireTeach(viewer: Viewer, offeringId: string): Promise<void> {
   const access = await offeringAccess(viewer, offeringId);
-  if (access === 'learn' || (access === 'oversee' && !viewer.roles.includes('admin'))) notFound();
+  if (access !== 'teach' && !viewer.roles.includes('admin')) notFound();
+}
+
+// M14 (ROL-04): the class's day-to-day work — lessons, live classes and attendance, assessments and grading, projects,
+// the question bank — is open to its teaching assistants too.
+export const instructs = (viewer: Viewer, access: OfferingAccess): boolean =>
+  access === 'teach' || access === 'assist' || viewer.roles.includes('admin');
+
+export async function requireInstructor(viewer: Viewer, offeringId: string): Promise<void> {
+  if (!instructs(viewer, await offeringAccess(viewer, offeringId))) notFound();
 }
 
 // M03c T4: who may do what in a live session's room, worked out from the session. A class follows its course: whoever
@@ -115,8 +134,7 @@ export const roomAccess = cache(async (viewer: Viewer, sessionId: string): Promi
   }
   const offeringId = String(session.offeringId);
   const access = await offeringAccess(viewer, offeringId);
-  const role =
-    access === 'teach' || viewer.roles.includes('admin') ? 'host' : access === 'learn' ? 'participant' : 'watch';
+  const role = instructs(viewer, access) ? 'host' : access === 'learn' ? 'participant' : 'watch';
   return { role, kind: session.kind, offeringId };
 });
 
@@ -155,7 +173,7 @@ export const assessmentAccess = cache(
     let access: AssessmentAccess;
     if (offeringId) {
       const via = await offeringAccess(viewer, offeringId);
-      access = via === 'teach' || viewer.roles.includes('admin') ? 'manage' : via === 'oversee' ? 'oversee' : 'take';
+      access = instructs(viewer, via) ? 'manage' : via === 'oversee' ? 'oversee' : 'take';
     } else if (viewer.roles.includes('admin') || assessment.ownerIds.some((id) => id.equals(viewer.id))) {
       access = 'manage';
     } else if (await TestGrant.exists({ assessmentId, userId: viewer.id })) {
@@ -195,7 +213,7 @@ export async function bankAccess(viewer: Viewer, offeringId: string | undefined)
   return {
     filter: { courseId: offering.courseId },
     courseId: String(offering.courseId),
-    canEdit: access === 'teach' || viewer.roles.includes('admin'),
+    canEdit: instructs(viewer, access),
   };
 }
 

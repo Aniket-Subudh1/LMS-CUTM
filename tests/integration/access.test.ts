@@ -1,9 +1,18 @@
+import type { Types } from 'mongoose';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { departmentScope, managesDepartment, offeringAccess, requireTeach } from '@/lib/auth/access';
+import {
+  assessmentAccess,
+  departmentScope,
+  managesDepartment,
+  offeringAccess,
+  requireInstructor,
+  requireTeach,
+} from '@/lib/auth/access';
 import { db } from '@/lib/db';
 import { Department } from '@/lib/models/department';
+import { Offering } from '@/lib/models/offering';
 import { School } from '@/lib/models/school';
-import { enroll, makeOffering, makeUser, newId, viewerOf } from '../factories';
+import { enroll, makeAssessment, makeOffering, makeUser, newId, viewerOf } from '../factories';
 
 const NOT_FOUND = 'NEXT_HTTP_ERROR_FALLBACK;404';
 
@@ -149,3 +158,50 @@ describe('deans and heads of department (M14)', () => {
     expect(managesDepartment(dean, own)).toBe(false);
   });
 });
+
+// M14 (ROL-04): a teaching assistant does the class's day-to-day work, not its set-up or marks release.
+describe('teaching assistants (M14)', () => {
+  it('gives a listed assistant `assist`: instructor checks pass, teacher checks refuse', async () => {
+    const ta = await makeUser({ roles: ['faculty'] });
+    const offering = await makeOffering({ assistantIds: [ta._id] });
+    const viewer = viewerOf(ta);
+    expect(await offeringAccess(viewer, String(offering._id))).toBe('assist');
+    await expect(requireInstructor(viewer, String(offering._id))).resolves.toBeUndefined();
+    await expect(requireTeach(viewer, String(offering._id))).rejects.toThrow(NOT_FOUND);
+    const other = await makeOffering();
+    await expect(offeringAccess(viewer, String(other._id))).rejects.toThrow(NOT_FOUND);
+  });
+
+  it('keeps requireTeach for teachers and admins, and refuses an overseeing head of department', async () => {
+    const departmentId = newId();
+    const teacher = await makeUser({ roles: ['faculty'] });
+    const offering = await makeOffering({ facultyIds: [teacher._id], departmentId });
+    await expect(requireTeach(viewerOf(teacher), String(offering._id))).resolves.toBeUndefined();
+    await expect(
+      requireTeach(viewerOf(await makeUser({ roles: ['admin'] })), String(offering._id)),
+    ).resolves.toBeUndefined();
+    const hod = viewerOf(await makeUser({ roles: ['faculty', 'hod'], departmentId }));
+    await expect(requireTeach(hod, String(offering._id))).rejects.toThrow(NOT_FOUND);
+    await expect(requireInstructor(hod, String(offering._id))).rejects.toThrow(NOT_FOUND);
+  });
+
+  it('lets an assistant manage the class’s assessments', async () => {
+    const ta = await makeUser({ roles: ['faculty'] });
+    const offering = await makeOffering({ assistantIds: [ta._id] });
+    const assessment = await makeAssessment({ offeringId: offering._id });
+    expect(await assessmentAccess(viewerOf(ta), String(assessment._id))).toMatchObject({ access: 'manage' });
+  });
+
+  it('reads an offering made before M14, with no assistantIds, without failing', async () => {
+    const teacher = await makeUser({ roles: ['faculty'] });
+    const offering = await makeOffering({ facultyIds: [teacher._id] });
+    await mongooseUnset(offering._id);
+    const stranger = viewerOf(await makeUser({ roles: ['faculty'] }));
+    await expect(offeringAccess(stranger, String(offering._id))).rejects.toThrow(NOT_FOUND);
+    expect(await offeringAccess(viewerOf(teacher), String(offering._id))).toBe('teach');
+  });
+});
+
+async function mongooseUnset(id: Types.ObjectId) {
+  await Offering.collection.updateOne({ _id: id }, { $unset: { assistantIds: 1 } });
+}

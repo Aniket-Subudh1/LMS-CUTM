@@ -4,7 +4,7 @@ import { refresh } from 'next/cache';
 import mongoose from 'mongoose';
 import { action } from '@/lib/action';
 import { writeAudit } from '@/lib/audit';
-import { offeringAccess, requireTeach } from '@/lib/auth/access';
+import { offeringAccess, requireInstructor } from '@/lib/auth/access';
 import type { Viewer } from '@/lib/auth/session';
 import { MAX_LESSONS } from '@/lib/data/content';
 import { addEngagement } from '@/lib/data/engagement';
@@ -90,7 +90,7 @@ function queueMedia(lessonId: string, fileKey: string) {
 }
 
 async function teachLesson(viewer: Viewer, offeringId: string, lessonId: string) {
-  await requireTeach(viewer, offeringId);
+  await requireInstructor(viewer, offeringId);
   await db();
   const lesson = await Lesson.findOne({ _id: lessonId, offeringId }).lean();
   if (!lesson) throw new AppError('NOT_FOUND', 'Lesson not found.');
@@ -100,7 +100,7 @@ async function teachLesson(viewer: Viewer, offeringId: string, lessonId: string)
 export const saveModule = action(
   { input: SaveModule, roles: TEACH },
   async ({ offeringId, moduleId, title, summary }, viewer) => {
-    await requireTeach(viewer, offeringId);
+    await requireInstructor(viewer, offeringId);
     await db();
     if (moduleId) {
       const renamed = await Offering.updateOne(
@@ -126,7 +126,7 @@ export const saveModule = action(
 
 // Only an empty module goes; its lessons are moved or deleted first, each by its own rule.
 export const deleteModule = action({ input: ModuleRef, roles: TEACH }, async ({ offeringId, moduleId }, viewer) => {
-  await requireTeach(viewer, offeringId);
+  await requireInstructor(viewer, offeringId);
   await db();
   const lessons = await Lesson.countDocuments({ offeringId, moduleId });
   if (lessons > 0) {
@@ -141,7 +141,7 @@ export const deleteModule = action({ input: ModuleRef, roles: TEACH }, async ({ 
 });
 
 export const reorderModules = action({ input: ReorderModules, roles: TEACH }, async (input, viewer) => {
-  await requireTeach(viewer, input.offeringId);
+  await requireInstructor(viewer, input.offeringId);
   await db();
   const offering = await Offering.findById(input.offeringId, { 'modules._id': 1 }).lean();
   const ids = input['ids[]'];
@@ -166,7 +166,7 @@ export const reorderModules = action({ input: ReorderModules, roles: TEACH }, as
 });
 
 export const reorderLessons = action({ input: ReorderLessons, roles: TEACH }, async (input, viewer) => {
-  await requireTeach(viewer, input.offeringId);
+  await requireInstructor(viewer, input.offeringId);
   await db();
   const lessons = await Lesson.find({ offeringId: input.offeringId, moduleId: input.moduleId }, { _id: 1 }).lean();
   const ids = input['ids[]'];
@@ -199,7 +199,7 @@ export const moveLessonToModule = action({ input: MoveLessonToModule, roles: TEA
 export const setModulePublished = action(
   { input: SetModulePublished, roles: TEACH },
   async ({ offeringId, moduleId, published }, viewer) => {
-    await requireTeach(viewer, offeringId);
+    await requireInstructor(viewer, offeringId);
     await db();
     await requireModule(offeringId, moduleId);
     await Lesson.updateMany(
@@ -211,7 +211,7 @@ export const setModulePublished = action(
 );
 
 export const createLesson = action({ input: CreateLesson, roles: TEACH }, async (input, viewer) => {
-  await requireTeach(viewer, input.offeringId);
+  await requireInstructor(viewer, input.offeringId);
   await db();
   await requireModule(input.offeringId, input.moduleId);
   if ((await Lesson.countDocuments({ offeringId: input.offeringId })) >= MAX_LESSONS) {
@@ -254,7 +254,7 @@ export const createLesson = action({ input: CreateLesson, roles: TEACH }, async 
 });
 
 export const updateLesson = action({ input: UpdateLesson, roles: TEACH }, async (input, viewer) => {
-  await requireTeach(viewer, input.offeringId);
+  await requireInstructor(viewer, input.offeringId);
   await db();
   await requireModule(input.offeringId, input.moduleId);
   const lesson = await Lesson.findOne(
@@ -363,7 +363,7 @@ export const removeLessonNote = action({ input: LessonNoteRef, roles: TEACH }, a
 export const setLessonPublished = action(
   { input: SetLessonPublished, roles: TEACH },
   async ({ offeringId, lessonId, published }, viewer) => {
-    await requireTeach(viewer, offeringId);
+    await requireInstructor(viewer, offeringId);
     await db();
     const updated = await Lesson.updateOne(
       { _id: lessonId, offeringId },
@@ -376,7 +376,7 @@ export const setLessonPublished = action(
 
 // Only a draft nobody has opened can go: progress rows are part of a student's record (05 §4.1).
 export const deleteLesson = action({ input: LessonRef, roles: TEACH }, async ({ offeringId, lessonId }, viewer) => {
-  await requireTeach(viewer, offeringId);
+  await requireInstructor(viewer, offeringId);
   await db();
   const lesson = await Lesson.findOne(
     { _id: lessonId, offeringId },

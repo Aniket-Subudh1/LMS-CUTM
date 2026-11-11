@@ -1,7 +1,7 @@
 'use server';
 
 import { action } from '@/lib/action';
-import { requireTeach } from '@/lib/auth/access';
+import { requireInstructor } from '@/lib/auth/access';
 import { queueEngagementSnapshot } from '@/lib/queue';
 import { limit } from '@/lib/rate-limit';
 import { OfferingRef } from '@/lib/schemas/marks';
@@ -11,7 +11,7 @@ import { OfferingRef } from '@/lib/schemas/marks';
 export const requestEngagement = action(
   { input: OfferingRef, roles: ['admin', 'faculty'] },
   async ({ offeringId }, viewer) => {
-    await requireTeach(viewer, offeringId);
+    await requireInstructor(viewer, offeringId);
     await limit('engagement', offeringId, 1, 60_000);
     await queueEngagementSnapshot(offeringId, new Date(), true);
   },

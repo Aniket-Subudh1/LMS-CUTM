@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { Types } from 'mongoose';
-import { offeringAccess, overseenDepartments, type OfferingAccess } from '@/lib/auth/access';
+import { managesDepartment, offeringAccess, type OfferingAccess, overseenDepartments } from '@/lib/auth/access';
 import { requireViewer, type Viewer } from '@/lib/auth/session';
 import { db } from '@/lib/db';
 import { escapeRegex } from '@/lib/data/courses';
@@ -64,7 +64,12 @@ export type MyOfferingRow = {
 // Offerings the viewer teaches or, as a head of department or a dean, oversees (M14).
 async function teachingScope(viewer: Viewer) {
   const overseen = await overseenDepartments(viewer);
-  return [{ facultyIds: viewer.id }, ...(overseen.length > 0 ? [{ departmentId: { $in: overseen } }] : [])];
+  return [
+    { facultyIds: viewer.id },
+    // M14 (ROL-04): the classes the viewer assists.
+    { assistantIds: viewer.id },
+    ...(overseen.length > 0 ? [{ departmentId: { $in: overseen } }] : []),
+  ];
 }
 
 // Admin sees every offering; faculty theirs; a head of department or a dean those they oversee; a student the active or
@@ -111,6 +116,7 @@ export async function listMyOfferings(
       modules: 1,
       status: 1,
       facultyIds: 1,
+      assistantIds: 1,
       coverKey: 1,
     })
       // A word search lists the closest matches first (text score); otherwise the usual order.
@@ -124,6 +130,7 @@ export async function listMyOfferings(
   const learns = (o: (typeof docs)[number]) =>
     !viewer.roles.includes('admin') &&
     !o.facultyIds.some((id) => id.equals(viewer.id)) &&
+    !(o.assistantIds ?? []).some((id) => id.equals(viewer.id)) &&
     !overseen.some((id) => id.equals(o.departmentId));
   const learnIds = docs.filter(learns).map((o) => o._id);
   const teachIds = docs.filter((o) => !learns(o)).map((o) => o._id);
@@ -277,7 +284,10 @@ async function studentSummary(studentId: string): Promise<NonNullable<HomeSummar
 }
 
 async function waitingForMarks(facultyId: string): Promise<number> {
-  const offerings = await Offering.find({ facultyIds: facultyId, status: { $ne: 'completed' } }, { _id: 1 })
+  const offerings = await Offering.find(
+    { $or: [{ facultyIds: facultyId }, { assistantIds: facultyId }], status: { $ne: 'completed' } },
+    { _id: 1 },
+  )
     .limit(100)
     .lean();
   const published = await Assessment.find(
@@ -332,9 +342,14 @@ export type Workspace = {
   coverKey: string | null;
   // The offering's teachers; `coordinator` marks the one who keeps the catalogue course (the People tab's staff card).
   faculty: { id: string; name: string; email: string; coordinator: boolean }[];
+  // M14 (ROL-04): the offering's teaching assistants.
+  assistants: { id: string; name: string; email: string }[];
   access: OfferingAccess;
-  // Admin and the offering's own faculty change enrolment, the plan and the lessons; a head of department only looks.
+  // Admin and the offering's own faculty change enrolment, the plan and the cover; a head of department only looks,
+  // and a teaching assistant (`access` assist) does the day-to-day work but not these.
   canTeach: boolean;
+  // M14: who chooses the teaching assistants — the class's teachers, admins and the department's head.
+  canStaff: boolean;
   // The header's chips: a student counts only published lessons (M03b).
   stats: { modules: number; lessons: number; videoSec: number; students: number };
 };
@@ -349,16 +364,21 @@ export const getWorkspace = cache(async (offeringId: string): Promise<Workspace>
     termId: 1,
     courseId: 1,
     facultyIds: 1,
+    assistantIds: 1,
+    departmentId: 1,
     section: 1,
     credits: 1,
     coverKey: 1,
     'modules._id': 1,
   }).lean();
   if (!offering) notFound();
-  const [term, course, faculty, lessons, students] = await Promise.all([
+  const [term, course, faculty, assistants, lessons, students] = await Promise.all([
     Term.findById(offering.termId, { name: 1 }).lean(),
     Course.findById(offering.courseId, { code: 1, title: 1, coordinatorId: 1 }).lean(),
     User.find({ _id: { $in: offering.facultyIds } }, { name: 1, email: 1 }).lean(),
+    User.find({ _id: { $in: offering.assistantIds ?? [] } }, { name: 1, email: 1 })
+      .sort({ name: 1 })
+      .lean(),
     Lesson.aggregate<{ count: number; videoSec: number }>([
       { $match: { offeringId: offering._id, ...(access === 'learn' ? { published: true } : {}) } },
       { $group: { _id: null, count: { $sum: 1 }, videoSec: { $sum: '$durationSec' } } },
@@ -386,8 +406,10 @@ export const getWorkspace = cache(async (offeringId: string): Promise<Workspace>
       email: f.email,
       coordinator: Boolean(course?.coordinatorId?.equals(f._id)),
     })),
+    assistants: assistants.map((a) => ({ id: String(a._id), name: a.name, email: a.email })),
     access,
     canTeach: access === 'teach' || viewer.roles.includes('admin'),
+    canStaff: access === 'teach' || managesDepartment(viewer, offering.departmentId),
     stats: {
       modules: offering.modules.length,
       lessons: lessons[0]?.count ?? 0,

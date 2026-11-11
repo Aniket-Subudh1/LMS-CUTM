@@ -4,7 +4,7 @@ import { refresh } from 'next/cache';
 import mongoose from 'mongoose';
 import { action } from '@/lib/action';
 import { writeAudit } from '@/lib/audit';
-import { requireTeach } from '@/lib/auth/access';
+import { requireInstructor, requireTeach } from '@/lib/auth/access';
 import { policyOf } from '@/lib/data/internal-marks';
 import { assertUnlocked } from '@/lib/data/offerings';
 import { db } from '@/lib/db';
@@ -99,7 +99,7 @@ export const saveRubricMarks = action({ input: SaveRubricMarks, roles: TEACH }, 
 
 // "Work them out again" (M06 T3): the recompute queued by hand, once a minute per class at most.
 export const requestRecompute = action({ input: OfferingRef, roles: TEACH }, async ({ offeringId }, viewer) => {
-  await requireTeach(viewer, offeringId);
+  await requireInstructor(viewer, offeringId);
   await limit('internal-marks', offeringId, 1, 60_000);
   await queueInternalMarks(offeringId);
   refresh();

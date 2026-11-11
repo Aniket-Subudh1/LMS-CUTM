@@ -20,7 +20,11 @@ const missing = () => new Response(null, { status: 404 });
 async function reach(viewer: Viewer, filter: { _id: string } | { courseId: Types.ObjectId | string }) {
   if (viewer.roles.includes('admin')) return 'staff';
   const overseen = await overseenDepartments(viewer);
-  const staff = [{ facultyIds: viewer.id }, ...(overseen.length > 0 ? [{ departmentId: { $in: overseen } }] : [])];
+  const staff = [
+    { facultyIds: viewer.id },
+    { assistantIds: viewer.id },
+    ...(overseen.length > 0 ? [{ departmentId: { $in: overseen } }] : []),
+  ];
   if (await Offering.exists({ ...filter, $or: staff })) return 'staff';
   const enrolled = await Enrollment.distinct('offeringId', { studentId: viewer.id, status: 'active' });
   if (await Offering.exists({ $and: [filter, { _id: { $in: enrolled } }], status: { $ne: 'draft' } })) return 'student';

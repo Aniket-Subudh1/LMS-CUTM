@@ -54,7 +54,10 @@ async function invitable(viewer: Viewer, people: Candidate[]): Promise<Candidate
   const students = people.filter((p) => !isStaff(p.roles));
   const overseen = await overseenDepartments(viewer);
   const teaches = viewer.roles.includes('faculty')
-    ? await Offering.find({ facultyIds: new Types.ObjectId(viewer.id) }, { _id: 1 }).lean()
+    ? await Offering.find(
+        { $or: [{ facultyIds: new Types.ObjectId(viewer.id) }, { assistantIds: new Types.ObjectId(viewer.id) }] },
+        { _id: 1 },
+      ).lean()
     : [];
   const taught = new Set(
     teaches.length > 0 && students.length > 0

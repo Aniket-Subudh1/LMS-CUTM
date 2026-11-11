@@ -1,7 +1,7 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { Types } from 'mongoose';
-import { offeringAccess, overseenDepartments } from '@/lib/auth/access';
+import { instructs, offeringAccess, overseenDepartments } from '@/lib/auth/access';
 import { requireViewer, type Viewer } from '@/lib/auth/session';
 import { getSettings } from '@/lib/data/settings';
 import { db } from '@/lib/db';
@@ -90,12 +90,12 @@ async function liveAccess(viewer: Viewer, offeringId: string) {
   const access = await offeringAccess(viewer, offeringId);
   const offering = await Offering.findById(offeringId, { title: 1, category: 1, facultyIds: 1, calendar: 1 }).lean();
   if (!offering) notFound();
-  const view: View = access === 'learn' ? 'student' : access === 'teach' ? 'teacher' : 'oversee';
+  const view: View = access === 'learn' ? 'student' : access === 'teach' || access === 'assist' ? 'teacher' : 'oversee';
   return {
     offering,
     view,
-    canManage: access === 'teach' || viewer.roles.includes('admin'),
-    hosts: viewer.roles.includes('admin') || offering.facultyIds.some((id) => id.equals(viewer.id)),
+    canManage: instructs(viewer, access),
+    hosts: instructs(viewer, access),
   };
 }
 
@@ -670,19 +670,23 @@ export async function listTodaysLiveSessions(): Promise<TodayClass[]> {
   const overseen = await overseenDepartments(viewer);
   const scope = [
     ...(enrolledIn.length > 0 ? [{ _id: { $in: enrolledIn } }] : []),
-    ...(viewer.roles.includes('faculty') ? [{ facultyIds: new Types.ObjectId(viewer.id) }] : []),
+    ...(viewer.roles.includes('faculty')
+      ? [{ facultyIds: new Types.ObjectId(viewer.id) }, { assistantIds: new Types.ObjectId(viewer.id) }]
+      : []),
     ...(overseen.length > 0 ? [{ departmentId: { $in: overseen } }] : []),
   ];
   if (scope.length === 0) return [];
   // Students see classes of active courses only (09 §3); nobody schedules on any other.
-  const offerings = await Offering.find({ $or: scope, status: 'active' }, { title: 1, facultyIds: 1 })
+  const offerings = await Offering.find({ $or: scope, status: 'active' }, { title: 1, facultyIds: 1, assistantIds: 1 })
     .limit(overseen.length > 0 ? 500 : 100)
     .lean();
   if (offerings.length === 0) return [];
   const titleOf = new Map(offerings.map((o) => [String(o._id), o.title]));
   const joinable = new Set([
     ...enrolledIn.map(String),
-    ...offerings.filter((o) => o.facultyIds.some((f) => f.equals(viewer.id))).map((o) => String(o._id)),
+    ...offerings
+      .filter((o) => [...o.facultyIds, ...(o.assistantIds ?? [])].some((f) => f.equals(viewer.id)))
+      .map((o) => String(o._id)),
   ]);
   const now = new Date();
   const dayStart = istDateToDate(istDayKey(now));

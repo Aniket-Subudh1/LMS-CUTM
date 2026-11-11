@@ -1,7 +1,7 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { isValidObjectId } from 'mongoose';
-import { offeringAccess, overseenDepartments } from '@/lib/auth/access';
+import { instructs, offeringAccess, overseenDepartments } from '@/lib/auth/access';
 import { requireViewer } from '@/lib/auth/session';
 import { attainmentSettings } from '@/lib/data/attainment';
 import { db } from '@/lib/db';
@@ -41,7 +41,7 @@ export async function getOfferingAttainment(offeringId: string): Promise<Offerin
   if (offering?.category === 'skill') return null;
   const by = doc?.computedBy ? await User.findById(doc.computedBy, { name: 1 }).lean() : null;
   return {
-    canRecompute: access === 'teach' || viewer.roles.includes('admin'),
+    canRecompute: instructs(viewer, access),
     record: doc
       ? {
           config: doc.config,

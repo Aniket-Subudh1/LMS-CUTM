@@ -36,7 +36,7 @@ The living record of the build. Agents append; humans sign validations. Newest l
 | M11 Hardening & launch | Not started | | Hosting: Q-12 |
 | M12 DSW look | Done — awaiting human validation. Committed on main, not pushed | | Owner request, 12 Nov 2026: the Devsomeware (DSW) site's look, dark and light; plan in the 12 Nov 2026 entry |
 | M13 Devsomeware branding | Done — awaiting human validation. Committed on main, not pushed | | Owner request, 12 Nov 2026: no CUTM name or logo in the product |
-| M14 Roles | In progress: M14a (schools, deans, HoD on Offerings) done; M14b (teaching assistants) next | | Plan in `docs/milestones/M14-roles.md` |
+| M14 Roles | Done — awaiting human validation. M14a and M14b committed on main, not pushed | | Plan in `docs/milestones/M14-roles.md` |
 
 ## 3. Open questions
 
@@ -104,6 +104,8 @@ Owner `@client` = Saneev Sir / CUTM; `@dev` = delivery team. "Blocks" names what
 | Q-59 | The file for the exam section shows internal marks at 2 dp (28.53), but a grade sheet adds the unrounded internal (28.5333…) to the external mark, since 07 §1 rounds only once, at the course percentage. A component total can then differ from the exam section's own sum in the second decimal. Should grade sheets use the 2 dp internal the exam section saw? | @client / @dev | Unrounded (07 §1) | — | Open |
 | Q-60 | `next build`'s standalone output copies `.env` into `.next/standalone`, and the server loads it after `.env.e2e`, so `npm run start:e2e` gets every variable `.env.e2e` lacks from the developer's `.env` — `OPENAI_API_KEY` among them. The e2e app can therefore call OpenAI (the AI buttons show there). Should `start:e2e` keep the dev `.env` out? | @dev | As is; no e2e spec presses an AI button | — | Open |
 | Q-61 | Submissions created before M04b (18 Oct 2026) have no `similar` field, and lean reads do not apply defaults, so `listSubmissions` (`lib/data/assessments.ts`, `d.similar.length`) throws and a teacher's Hand-ins page for such an assessment shows "Something went wrong". Found in the local e2e database (37 of 124 submissions) during the M12 walk; the hosted database may hold such submissions too. Backfill `similar: []` on the hosted database (a one-off `updateMany`), or read it defensively? | @dev | Not changed; the local e2e database was backfilled for the walk | Grading old assessments | Open |
+| Q-62 | Can a student be a teaching assistant (a senior helping juniors)? | @client | No: only faculty accounts (research scholars get faculty accounts). Allowing students means opening the action roles of the allowed tasks to `student` | — | Open |
+| Q-63 | Are the teaching assistant's limits right? Refused: enrolment, the TA list, the course plan, rubric and project review marks, publishing results and result rules, what an assessment counts toward, the cover. Allowed: lessons, live classes and attendance, building, opening and grading assessments, projects, the question bank | @client | As listed (M14 decision 4) | — | Open |
 | Q-36 | After the first publish, a teacher's saved edits to the plan and calendar show on the Overview at once; publishing again only notifies and emails students (05 §3.8 keeps one plan per offering, no draft copy). Should students see only the last published version instead? That needs a draft copy of the plan and calendar | @client | As built: saved edits are visible; the Course plan page says so before publishing again (A-49) | — | Open |
 
 ## 4. Assumptions register
@@ -4330,4 +4332,59 @@ The first half of M14 (`docs/milestones/M14-roles.md`), ROL-01, ROL-02, ROL-03 a
   - `tests/integration/users.test.ts`: a dean needs an existing school, which is stored, audited, kept and cleared.
   - `tests/integration/structure.test.ts`: schools — add, duplicate refused, a department put in and taken out, admins only.
   - The four files pass: 84 tests.
+
+### 2026-11-12 · M14b · Teaching assistants · Claude Code
+
+ROL-04: a teaching assistant per offering (`docs/milestones/M14-roles.md`, decision 4).
+
+**Changed**
+- **Data:**
+  - `lib/models/offering.ts`: `assistantIds` (default `[]`) and index `{ assistantIds: 1, status: 1 }`.
+  - `lib/schemas/structure.ts`: `SetOfferingAssistants` and `MAX_ASSISTANTS` (10).
+- **Access** (`lib/auth/access.ts`):
+  - `OfferingAccess` gains `assist`.
+  - `offeringAccess` returns it for a listed assistant; an old offering without the field reads as none.
+  - `requireTeach` now accepts only the offering's teachers and admins (it used to refuse only `learn` and a non-admin `oversee`, so a new access level would have slipped through).
+  - New `instructs()` and `requireInstructor`.
+  - `roomAccess` hosts, `assessmentAccess` manages and `bankAccess` edits for instructors.
+- **Actions switched to `requireInstructor`:**
+  - all of `content/actions.ts` and `live/actions.ts`;
+  - `createAssessment`;
+  - `requestRecompute`, `requestAttainment` and `requestEngagement`;
+  - `saveProject`;
+  - lesson uploads in `app/(app)/actions.ts` (the cover upload stays on `requireTeach`).
+- **Refused for a TA:**
+  - The projects' `readProject` takes `lead` for `saveReviewMarks`.
+  - A `requireLead` helper in `assessments/actions.ts` guards `publishResults`, `saveResultRules` and a change of "counts toward".
+  - The plan, enrolment, rubric marks and cover actions are unchanged on `requireTeach`.
+- **What pages show:**
+  - `lib/data/{assessments,content,projects,live,attainment-views}.ts` use `instructs()` for their teacher views.
+  - `canPublish` (hand-ins) and `canRelease` (the builder's result rules) come from a `releases()` check, so a TA never sees a button that refuses them.
+  - Project review marks stay editable for teachers only.
+  - `lib/data/live.ts`: a TA hosts the room.
+- **Lists:** a TA finds the class in My courses (as a teacher), today's live classes, the to-grade lists, meeting invitations and file access (`lib/data/workspace.ts`, `lib/data/live.ts`, `lib/data/assessments.ts`, `lib/data/meetings.ts`, `app/api/files/[...key]/route.ts`).
+- **Choosing assistants:**
+  - `app/(app)/courses/actions.ts`: `setOfferingAssistants`, for the class's teachers, admins and the department's head. It takes faculty accounts that are not disabled and do not already teach the class, at most 10, and is audited (`offering.assistants_changed`).
+  - `lib/data/workspace.ts`: `assistants` and `canStaff`.
+  - `app/(app)/courses/[offeringId]/people/page.tsx`: assistants are listed under Teaching staff, with a "Teaching assistants" dialog using `PeoplePicker`, faculty only.
+  - `app/(app)/courses/[offeringId]/layout.tsx`: a TA line under the header saying what is theirs. The oversight line now reads "You are overseeing this class", for deans and HoDs alike.
+- **Docs:** 05 §3.8; 09 §2 (the TA rule) and §3; Q-62 and Q-63.
+
+**Not done**
+- No notification tells a person they were made a TA.
+- The e2e seed has no TA. The People-tab dialog was not walked in the browser.
+
+**Assumptions**
+- TAs are faculty accounts (Q-62).
+- Deleting a draft assessment is open to a TA (a draft has no marks).
+- A TA may create an assessment that counts toward a part; its marks reach the internal marks only when a teacher publishes the results.
+
+**Verification**
+- `npm run typecheck`: exit 0.
+- `npx eslint` on the changed files: exit 0.
+- `npm run test`: 687 passed.
+- `npm run test:integration`: 30 files, 384 tests passed.
+- New tests:
+  - `tests/integration/access.test.ts`: `assist`; `requireTeach` refuses a TA and an overseeing HoD; `requireInstructor` allows a TA; a TA manages the class's assessments; an offering without `assistantIds` is read without failing.
+  - `tests/integration/offerings.test.ts`: a teacher sets faculty TAs, audited; a student, a teacher, eleven people and an empty list are each handled; the department's head may set them; a TA or a stranger may not; a TA adds a module but is refused adding a student and publishing results; the class lists as taught in the TA's courses.
 

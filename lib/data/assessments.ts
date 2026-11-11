@@ -1,7 +1,7 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { Types, type QueryFilter } from 'mongoose';
-import { assessmentAccess, offeringAccess, type AssessmentAccess } from '@/lib/auth/access';
+import { type AssessmentAccess, assessmentAccess, instructs, offeringAccess } from '@/lib/auth/access';
 import { requireViewer } from '@/lib/auth/session';
 import { SAVE_GRACE_MS } from '@/lib/data/attempts';
 import { bankTopics, sectionPools, shortfallMessages } from '@/lib/data/papers';
@@ -78,7 +78,16 @@ async function testAccess(
 async function viewerAccess(offeringId: string) {
   const viewer = await requireViewer();
   const access = await offeringAccess(viewer, offeringId);
-  return { viewer, access, canTeach: access === 'teach' || viewer.roles.includes('admin') };
+  // M14 (ROL-04): a teaching assistant builds, runs and grades the class's assessments too.
+  return { viewer, access, canTeach: instructs(viewer, access) };
+}
+
+// M14 (ROL-04): whether the viewer releases a managed assessment's marks (publishes results, sets the result rules):
+// its class's teachers and admins, or, for a standalone test, whoever manages it.
+async function releases(offeringId: string | null): Promise<boolean> {
+  if (!offeringId) return true;
+  const viewer = await requireViewer();
+  return viewer.roles.includes('admin') || (await offeringAccess(viewer, offeringId)) === 'teach';
 }
 
 // What the lists and pages call an assessment's state: a draft, the derived window of a published one (05 §5.1), or
@@ -575,6 +584,8 @@ export type BuilderSection = SectionSummary & {
 };
 
 export type Builder = {
+  // M14: setting the result rules; false for a teaching assistant.
+  canRelease: boolean;
   // M04b: null for a standalone test; `path` is where the test lives (its course's tab, or /tests).
   offeringId: string | null;
   path: string;
@@ -654,6 +665,7 @@ export async function getBuilder(assessmentId: string): Promise<Builder> {
     offeringId,
     path: assessmentPath(offeringId, assessmentId),
     canEdit: access === 'manage',
+    canRelease: access === 'manage' && (await releases(offeringId)),
     locked: statuses.length > 0,
     credit,
     theory: credit && (offering?.credits.theory ?? 0) > 0,
@@ -1031,6 +1043,8 @@ export type HandInFilter = { status?: 'to_grade' | 'graded' | 'in_progress'; lat
 
 export type HandIns = {
   canTeach: boolean;
+  // M14: publishing the results; false for a teaching assistant.
+  canPublish: boolean;
   path: string;
   assessment: {
     id: string;
@@ -1161,6 +1175,7 @@ export async function listSubmissions(assessmentId: string, filter: HandInFilter
   const n = (status: string) => statuses.find((s) => s._id === status)?.n ?? 0;
   return {
     canTeach: access === 'manage',
+    canPublish: access === 'manage' && (await releases(offeringId)),
     path: assessmentPath(offeringId, assessmentId),
     assessment: {
       id: String(doc._id),
@@ -1783,7 +1798,10 @@ export type ToGradeRow = { id: string; offeringId: string; title: string; offeri
 export async function listToGrade(): Promise<ToGradeRow[]> {
   const viewer = await requireViewer(['faculty']);
   await db();
-  const offerings = await Offering.find({ facultyIds: viewer.id, status: { $ne: 'completed' } }, { title: 1 })
+  const offerings = await Offering.find(
+    { $or: [{ facultyIds: viewer.id }, { assistantIds: viewer.id }], status: { $ne: 'completed' } },
+    { title: 1 },
+  )
     .limit(100)
     .lean();
   const published = await Assessment.find(

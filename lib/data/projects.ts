@@ -1,7 +1,7 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { Types } from 'mongoose';
-import { offeringAccess } from '@/lib/auth/access';
+import { instructs, offeringAccess } from '@/lib/auth/access';
 import { requireViewer, type Viewer } from '@/lib/auth/session';
 import { policyOf } from '@/lib/data/internal-marks';
 import { getSettings } from '@/lib/data/settings';
@@ -52,7 +52,8 @@ async function projectOffering(viewer: Viewer, offeringId: string) {
     lockedAt: 1,
   }).lean();
   if (!offering || offering.credits.project === 0 || !offering.projectMode) notFound();
-  const canTeach = access === 'teach' || viewer.roles.includes('admin');
+  // M14 (ROL-04): a teaching assistant runs projects too.
+  const canTeach = instructs(viewer, access);
   return { access, offering, canTeach, mode: offering.projectMode };
 }
 
@@ -384,7 +385,7 @@ export type ReviewSheet = {
 // suggested score or tracker on-time rate beside them for the teacher to weigh. Students read their own marks on Marks.
 export async function getReviewSheet(offeringId: string, projectId: string, reviewId: string): Promise<ReviewSheet> {
   const viewer = await requireViewer();
-  const { project, canTeach, offering, access } = await readProject(viewer, offeringId, projectId);
+  const { project, offering, access } = await readProject(viewer, offeringId, projectId);
   if (access === 'learn' || !Types.ObjectId.isValid(reviewId)) notFound();
   const review = await ProjectReview.findOne({ _id: reviewId, projectId }).lean();
   if (!review) notFound();
@@ -404,7 +405,8 @@ export async function getReviewSheet(offeringId: string, projectId: string, revi
   };
   const criteria = RUBRICS.project.map((key) => ({ key, label: CRITERION_LABEL[key], max: policy[key] }));
   return {
-    canEdit: canTeach && !offering.lockedAt,
+    // Review marks feed the project rubric, so they are the class's teachers' (M14).
+    canEdit: (access === 'teach' || viewer.roles.includes('admin')) && !offering.lockedAt,
     locked: Boolean(offering.lockedAt),
     review: {
       id: String(review._id),

@@ -135,6 +135,7 @@ There is no collection: the evaluation policy is the settings key `evaluation` (
 | evaluation | Mixed? | copy of the `evaluation` settings at creation; null for a non-credit offering |
 | title | S | generated: `<code> · <course title> · <term code>[ · <section>]` |
 | facultyIds | [Id] | 1–5 |
+| assistantIds | [Id] | 0–10 faculty accounts, the teaching assistants (M14, ROL-04); default `[]`. Offerings made before M14 have no field, so reads treat it as `[]` |
 | projectMode | S? | `github` · `tracker`; required exactly when `credits.project` > 0, else null |
 | modules | `[{ _id: Id, title: S, order: N, summary: S? }]` | max 40; prefilled from the course's module titles; `summary` ≤ 300, one line under the title (M03b) |
 | plan | `{ doc: RichText?, version: N, publishedAt: D?, publishedBy: Id?, changedAt: D? }` | `version` increments on each publish; `changedAt` is set by every save of the plan text or a session, so "changes since version n" shows when it is after `publishedAt` (M03b) |
@@ -144,7 +145,7 @@ There is no collection: the evaluation policy is the settings key `evaluation` (
 | lockedAt, lockedBy | D?, Id? | internal-marks lock (M08) |
 | lastPushedAt | D? | last CE export/push |
 
-Indexes: `{ courseId: 1, termId: 1, batchId: 1, section: 1 }` unique · `{ facultyIds: 1, status: 1 }` · `{ departmentId: 1, termId: 1 }` · `{ batchId: 1, termId: 1 }` · `{ termId: 1, status: 1 }` · `{ status: 1, _id: -1 }` (the admin list filtered by status alone) · text `{ title: 'text' }` (the admin list's search, 17 Oct 2026).
+Indexes: `{ courseId: 1, termId: 1, batchId: 1, section: 1 }` unique · `{ facultyIds: 1, status: 1 }` · `{ assistantIds: 1, status: 1 }` (a teaching assistant's courses, M14) · `{ departmentId: 1, termId: 1 }` · `{ batchId: 1, termId: 1 }` · `{ termId: 1, status: 1 }` · `{ status: 1, _id: -1 }` (the admin list filtered by status alone) · text `{ title: 'text' }` (the admin list's search, 17 Oct 2026).
 Invariants: students see only `active`/`completed` offerings. While `lockedAt` is set, no action may change a submission score, assessment result state, enrollment, evaluation copy or internal mark for this offering. The course must be in the batch programme's curriculum when the offering is created. Attendance may still be corrected (audited, Q-51); it reaches the internal marks only after an unlock. End-sem marks are imported for locked or unlocked offerings and freeze when the student's grade sheet is published; unlocking is refused while a published grade sheet includes the offering (M08). Hard delete only while `draft` and holding no lessons, live sessions, assessments, projects or rubric marks (24 Oct 2026): its enrolments and internal-marks rows go with it in one transaction, its cover object is deleted, audit `offering.deleted`. A draft was never shown to students and cannot be locked, so no attendance, submission or locked mark can belong to it.
 
 ### 3.9 `enrollments`

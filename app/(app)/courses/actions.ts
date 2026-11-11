@@ -1,10 +1,11 @@
 'use server';
 
 import { refresh } from 'next/cache';
+import { notFound } from 'next/navigation';
 import mongoose from 'mongoose';
 import { action } from '@/lib/action';
 import { writeAudit } from '@/lib/audit';
-import { requireTeach } from '@/lib/auth/access';
+import { managesDepartment, requireTeach } from '@/lib/auth/access';
 import { db } from '@/lib/db';
 import { formatCsvErrors, parseEnrollmentCsv, type CsvError } from '@/lib/domain/csv';
 import { parseKey } from '@/lib/domain/uploads';
@@ -20,6 +21,7 @@ import {
   MAX_ENROLLMENTS,
   OfferingRef,
   SetEnrollmentStatus,
+  SetOfferingAssistants,
   SetOfferingCover,
 } from '@/lib/schemas/structure';
 
@@ -233,6 +235,47 @@ export const setEnrollmentStatus = action(
       );
     });
     await queueInternalMarks(offeringId);
+    refresh();
+  },
+);
+
+// M14 (ROL-04): the class's teaching assistants, chosen by its teachers, admins or the department's head; faculty
+// accounts that are not disabled and do not already teach it. Audited before and after.
+export const setOfferingAssistants = action(
+  { input: SetOfferingAssistants, roles: ['admin', 'hod', 'faculty'] },
+  async ({ offeringId, 'assistants[]': ids }, viewer) => {
+    await db();
+    const offering = await Offering.findById(offeringId, { facultyIds: 1, assistantIds: 1, departmentId: 1 }).lean();
+    if (!offering) throw new AppError('NOT_FOUND', 'Offering not found.');
+    const teaches = offering.facultyIds.some((id) => id.equals(viewer.id));
+    if (!teaches && !managesDepartment(viewer, offering.departmentId)) notFound();
+    const wanted = [...new Set(ids)];
+    const found = await User.find(
+      { _id: { $in: wanted }, roles: 'faculty', status: { $in: ['invited', 'active'] } },
+      { _id: 1 },
+    ).lean();
+    if (found.length !== wanted.length) {
+      throw new AppError('VALIDATION', 'A teaching assistant must be a faculty account that is not disabled.');
+    }
+    if (offering.facultyIds.some((id) => wanted.includes(String(id)))) {
+      throw new AppError('VALIDATION', 'Someone who teaches the class is already a teacher, not an assistant.');
+    }
+    const assistantIds = found.map((u) => u._id);
+    await mongoose.connection.transaction(async (session) => {
+      await Offering.updateOne({ _id: offeringId }, { $set: { assistantIds } }, { session });
+      await writeAudit(
+        {
+          actorId: viewer.id,
+          action: 'offering.assistants_changed',
+          entity: 'offering',
+          entityId: offeringId,
+          offeringId,
+          before: { assistantIds: (offering.assistantIds ?? []).map(String) },
+          after: { assistantIds: assistantIds.map(String) },
+        },
+        session,
+      );
+    });
     refresh();
   },
 );

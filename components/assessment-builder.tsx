@@ -417,7 +417,7 @@ export async function AssessmentBuilder({
 
       {b.canEdit && open === 'settings' && <SettingsDialog key={open} b={b} />}
       {editQuestions && open === 'proctoring' && <ProctoringDialog key={open} b={b} />}
-      {b.canEdit && open === 'results' && <ResultRulesDialog key={open} b={b} />}
+      {b.canRelease && open === 'results' && <ResultRulesDialog key={open} b={b} />}
       {b.canEdit && open === 'instructions' && (
         <FormDialog
           key={open}
@@ -715,7 +715,7 @@ function ResultRules({ b, here }: { b: Builder; here: (name: string) => string }
       title="Results"
       description="When they go out and what people see."
       action={
-        b.canEdit && (
+        b.canRelease && (
           <Button asChild variant="outline" size="sm">
             <Link href={here('results')} scroll={false}>
               <PencilSimpleIcon /> Edit

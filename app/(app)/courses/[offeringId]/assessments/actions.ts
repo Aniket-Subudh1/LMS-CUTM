@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import mongoose, { Types } from 'mongoose';
 import { action } from '@/lib/action';
 import { writeAudit } from '@/lib/audit';
-import { assessmentAccess, requireManage, requireTeach } from '@/lib/auth/access';
+import { assessmentAccess, requireInstructor, requireManage, requireTeach } from '@/lib/auth/access';
 import type { Viewer } from '@/lib/auth/session';
 import { handInAttempts, totalOf } from '@/lib/data/attempts';
 import { assertUnlocked } from '@/lib/data/offerings';
@@ -90,6 +90,12 @@ async function manageAssessment(viewer: Viewer, assessmentId: string) {
   return assessment;
 }
 
+// M14 (ROL-04): releasing an assessment's marks and changing what they count toward stay with the class's teachers
+// and admins; a teaching assistant who manages the assessment is refused here. A standalone test has no class.
+async function requireLead(viewer: Viewer, assessment: { offeringId?: Types.ObjectId | null }) {
+  if (assessment.offeringId) await requireTeach(viewer, String(assessment.offeringId));
+}
+
 // M06 (Q-41): what a form posted for "Counts toward" — undefined when it had no such field. Only a credit course with
 // theory credits counts its assessments toward the theory parts.
 async function countsTowardOf(
@@ -144,7 +150,7 @@ async function requireCourseCos(
 
 // A-107: the type, title and window come from the dialog; the rest from the type's typical settings.
 export const createAssessment = action({ input: CreateAssessment, roles: TEACH }, async (input, viewer) => {
-  await requireTeach(viewer, input.offeringId);
+  await requireInstructor(viewer, input.offeringId);
   await db();
   if ((await Assessment.countDocuments({ offeringId: input.offeringId })) >= ASSESSMENT_LIMITS.perOffering) {
     throw new AppError('CONFLICT', `This class already has ${ASSESSMENT_LIMITS.perOffering} assessments.`);
@@ -182,6 +188,7 @@ export const updateAssessmentSettings = action(
     const countsToward = await countsTowardOf(assessment.offeringId, input.countsToward);
     const before = assessment.countsToward ?? null;
     const moved = countsToward !== undefined && countsToward !== before;
+    if (moved) await requireLead(viewer, assessment);
     if (moved) await assertUnlocked(assessment.offeringId);
     await mongoose.connection.transaction(async (session) => {
       await Assessment.updateOne(
@@ -997,6 +1004,7 @@ export const suggestMarks = action({ input: SuggestMarks, roles: TEACH }, async 
 // the one the audit log names when it publishes the results.
 export const saveResultRules = action({ input: SaveResultRules, roles: TEACH }, async (input, viewer) => {
   const assessment = await manageAssessment(viewer, input.assessmentId);
+  await requireLead(viewer, assessment);
   const { release, showAnswers, showExplanations, leaderboard, certificateFromPct, bands } = input;
   const results = { release, showAnswers, showExplanations, leaderboard, certificateFromPct, bands, setBy: viewer.id };
   await Assessment.updateOne({ _id: assessment._id }, { $set: { results } });
@@ -1085,6 +1093,7 @@ export const rerunCode = action({ input: SubmissionRef, roles: TEACH }, async (i
 // running have expired by then and are handed in first. Only students who handed something in are told.
 export const publishResults = action({ input: AssessmentRef, roles: TEACH }, async (input, viewer) => {
   const assessment = await manageAssessment(viewer, input.assessmentId);
+  await requireLead(viewer, assessment);
   await assertUnlocked(assessment.offeringId);
   if (assessment.status === 'draft') throw new AppError('CONFLICT', 'Publish the assessment first.');
   if (assessment.status === 'results_published') throw new AppError('CONFLICT', 'Results are already published.');

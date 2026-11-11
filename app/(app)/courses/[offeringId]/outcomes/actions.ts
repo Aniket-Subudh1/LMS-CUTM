@@ -2,7 +2,7 @@
 
 import { refresh } from 'next/cache';
 import { action } from '@/lib/action';
-import { requireTeach } from '@/lib/auth/access';
+import { requireInstructor } from '@/lib/auth/access';
 import { db } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 import { Offering } from '@/lib/models/offering';
@@ -15,7 +15,7 @@ import { OfferingRef } from '@/lib/schemas/marks';
 export const requestAttainment = action(
   { input: OfferingRef, roles: ['admin', 'faculty'] },
   async ({ offeringId }, viewer) => {
-    await requireTeach(viewer, offeringId);
+    await requireInstructor(viewer, offeringId);
     await db();
     const offering = await Offering.findById(offeringId, { category: 1 }).lean();
     if (offering?.category !== 'ugc') throw new AppError('CONFLICT', 'Only credit courses have attainment.');

@@ -100,7 +100,14 @@ async function WorkspaceHeader({ params }: { params: LayoutProps<'/courses/[offe
       {workspace.access === 'oversee' && !workspace.canTeach && (
         <p className="text-muted-foreground mb-4 flex items-center gap-2 text-[0.8125rem]">
           <EyeIcon className="size-4 shrink-0" />
-          You are viewing as head of department. The course’s teachers make the changes.
+          You are overseeing this class. Its teachers make the changes.
+        </p>
+      )}
+      {workspace.access === 'assist' && (
+        <p className="text-muted-foreground mb-4 flex items-center gap-2 text-[0.8125rem]">
+          <EyeIcon className="size-4 shrink-0" />
+          You are a teaching assistant: lessons, live classes, assessments and projects are yours to run. Enrolment, the
+          course plan, rubric marks and publishing results stay with the teachers.
         </p>
       )}
       <TabNav tabs={tabs} />
