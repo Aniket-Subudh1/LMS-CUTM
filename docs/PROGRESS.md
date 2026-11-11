@@ -4199,6 +4199,24 @@ While picking the mock-ups, Aniket asked to "remove CUTM branding from everywher
 - Screens on the local e2e server, dark and light: `/login` signed out, and admin `/home`.
 - `grep -i "centurion|cutm lms"` over `app/ components/ lib/ worker/` finds none. The remaining `cutm` matches are the functional exceptions above.
 
+### 2026-11-12 · M13 · DSW page-icon set · Cursor
+
+**Created** — `public/icons/{approval,assistants,explore,learners,opencourse,register,schools}.png`: the seven page marks reserved for M14 roles and M15 open courses.
+
+**Changed** — all 91 existing `public/icons/*.png`: replaced the blue-clay marks with the DSW graphite-and-smoked-glass set from the approved prompt pack.
+
+**Not done** — none.
+
+**Assumptions** — the prompt pack is the visual contract for this asset task. Generated backgrounds were removed locally; source generations and review contact sheets stay outside the repository.
+
+**Open questions** — none.
+
+**Verification**
+- Pillow assertion over `public/icons/*.png`: `PASS: 98 exact-name 1024x1024 RGBA PNGs; all 7 new names present; alpha range 0-255`.
+- Reviewed all 98 icons on contact sheets over black (`#000`) and paper (`#f4f4f1`). Regenerated subject mismatches and reviewed both sheets again.
+- `git ls-files 'public/icons/*.jpg'`: no output.
+- Not run: typecheck, lint, unit, integration or e2e suites; this task changes PNG assets and the progress report only.
+
 ### 2026-11-12 · M12 · Live walk of every page, both themes · Claude Code
 
 Aniket asked to "make sure, testing live, each and every feature is redesigned". On the local e2e server (`npm run build`, `npm run start:e2e`, local `lms_e2e` database seeded with `npm run db:seed:e2e`, a throwaway local Redis), a crawler signed in through the login form as admin, HoD (`hod`), teacher (`faculty1`) and student (`student01`). It followed every in-app link, one page per route pattern, in dark and in light. On each page it checked automatically for:
