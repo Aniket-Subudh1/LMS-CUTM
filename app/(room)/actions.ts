@@ -2,7 +2,7 @@
 
 import { refresh } from 'next/cache';
 import mongoose, { Types } from 'mongoose';
-import { action } from '@/lib/action';
+import { action, refreshPage } from '@/lib/action';
 import { writeAudit } from '@/lib/audit';
 import { requireRoomHost, roomAccess } from '@/lib/auth/access';
 import { answerPollAs, endLiveSession } from '@/lib/data/live';
@@ -352,7 +352,7 @@ export const answerPoll = action(
     }
     await liveRoom(sessionId);
     await answerPollAs(sessionId, pollId, optionId, viewer.id);
-    refresh();
+    refreshPage();
   },
 );
 

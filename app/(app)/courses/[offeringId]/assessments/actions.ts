@@ -3,7 +3,7 @@
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import mongoose, { Types } from 'mongoose';
-import { action } from '@/lib/action';
+import { action, refreshPage } from '@/lib/action';
 import { writeAudit } from '@/lib/audit';
 import { assessmentAccess, requireInstructor, requireManage, requireTeach } from '@/lib/auth/access';
 import type { Viewer } from '@/lib/auth/session';
@@ -1062,7 +1062,7 @@ export const requestTestFile = action({ input: RequestTestFile, roles: ROLES }, 
   ).lean();
   if (!file) throw new Error('The file request was not saved.');
   await queueTestFile(String(file._id), requestedAt);
-  refresh();
+  refreshPage();
 });
 
 // TP-09: a grader's "Run the tests again" — the code questions of a handed-in attempt are run on every test and

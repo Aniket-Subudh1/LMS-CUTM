@@ -2,7 +2,7 @@
 
 import { refresh } from 'next/cache';
 import mongoose, { Types } from 'mongoose';
-import { action } from '@/lib/action';
+import { action, refreshPage } from '@/lib/action';
 import { writeAudit } from '@/lib/audit';
 import { instructs, offeringAccess, requireInstructor } from '@/lib/auth/access';
 import type { Viewer } from '@/lib/auth/session';
@@ -149,7 +149,7 @@ export const linkRepository = action({ input: LinkRepository, roles: ROLES }, as
     throw error;
   }
   await queueGithubSync(String(project._id));
-  refresh();
+  refreshPage();
 });
 
 // T6: "Sync now", once a minute a project.
@@ -231,7 +231,7 @@ export const moveTask = action({ input: MoveTask, roles: ROLES }, async ({ taskI
     },
   );
   if (written.matchedCount === 0) throw new AppError('CONFLICT', 'The task moved meanwhile. Reload the page.');
-  refresh();
+  refreshPage();
 });
 
 export const deleteTask = action({ input: TaskRef, roles: TEACH }, async ({ taskId }, viewer) => {

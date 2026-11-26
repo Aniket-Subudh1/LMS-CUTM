@@ -1,4 +1,6 @@
 import 'server-only';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { refresh } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 import { getViewer, type Viewer } from '@/lib/auth/session';
@@ -65,4 +67,11 @@ export function action<S extends z.ZodType, R>(
 // Only for actions that run before sign-in (login, password reset).
 export function publicAction<S extends z.ZodType, R>(input: S, run: (input: z.infer<S>) => Promise<R>) {
   return async (raw: z.input<S> | FormData): Promise<ActionResult<R>> => settle(() => validated(input, raw, run));
+}
+
+// M16 (MOB-04…07, approved by Swagat on 26 Nov 2026): the mobile API runs some student actions from its route
+// handlers, where Next has no page to refresh (refresh() throws there, after the write). Those actions call this.
+export const fromMobileApi = new AsyncLocalStorage<true>();
+export function refreshPage(): void {
+  if (!fromMobileApi.getStore()) refresh();
 }

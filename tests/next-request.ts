@@ -1,11 +1,17 @@
 import { vi } from 'vitest';
 
-// Integration tests run actions outside a Next request. This stands in for one browser: its cookies and its IP.
-export const browser = { cookies: new Map<string, string>(), ip: '203.0.113.1' };
+// Integration tests run actions outside a Next request. This stands in for one browser: its cookies and its IP; or
+// (M16) the student app, which sends a bearer token instead of cookies.
+export const browser: { cookies: Map<string, string>; ip: string; authorization: string | null } = {
+  cookies: new Map<string, string>(),
+  ip: '203.0.113.1',
+  authorization: null,
+};
 
 export function switchBrowser(cookies: Map<string, string>, ip = '203.0.113.1') {
   browser.cookies = cookies;
   browser.ip = ip;
+  browser.authorization = null;
 }
 
 vi.mock('next/headers', () => ({
@@ -20,7 +26,11 @@ vi.mock('next/headers', () => ({
       else browser.cookies.set(name, value);
     },
   }),
-  headers: async () => new Headers({ 'x-forwarded-for': browser.ip }),
+  headers: async () =>
+    new Headers({
+      'x-forwarded-for': browser.ip,
+      ...(browser.authorization ? { authorization: browser.authorization } : {}),
+    }),
 }));
 
 vi.mock('next/server', async (importOriginal) => ({

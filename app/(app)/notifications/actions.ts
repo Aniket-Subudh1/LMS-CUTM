@@ -1,9 +1,8 @@
 'use server';
 
-import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { action } from '@/lib/action';
+import { action, refreshPage } from '@/lib/action';
 import { requireViewer } from '@/lib/auth/session';
 import { db } from '@/lib/db';
 import { Notification } from '@/lib/models/notification';
@@ -27,5 +26,5 @@ export async function openNotification(input: FormData): Promise<void> {
 export const markAllRead = action({ input: z.object({}), roles: ROLES }, async (_input, viewer) => {
   await db();
   await Notification.updateMany({ userId: viewer.id, readAt: null }, { $set: { readAt: new Date() } });
-  refresh();
+  refreshPage();
 });

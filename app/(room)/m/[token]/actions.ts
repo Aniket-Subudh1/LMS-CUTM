@@ -2,7 +2,7 @@
 
 import { refresh } from 'next/cache';
 import { timingSafeEqual } from 'node:crypto';
-import { publicAction } from '@/lib/action';
+import { publicAction, refreshPage } from '@/lib/action';
 import { grantMeetingPass, meetingPassHolder } from '@/lib/auth/meeting-pass';
 import { answerPollAs } from '@/lib/data/live';
 import { findLinkedMeeting } from '@/lib/data/meetings';
@@ -54,7 +54,7 @@ export const joinMeeting = publicAction(JoinMeeting, async ({ token, name, passc
     );
   }
   await grantMeetingPass(String(doc._id), person.id);
-  refresh();
+  refreshPage();
 });
 
 // T15 (A-225): someone in by their link raises or lowers their own hand and answers polls, as the person their pass

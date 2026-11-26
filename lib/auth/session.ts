@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import { getIronSession, type SessionOptions } from 'iron-session';
@@ -54,8 +54,13 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   // Without this, Next's runtime prerender evaluates the session read (which checks expiry against the clock).
   await connection();
   const s = await session();
-  if (!s.uid || s.sv === undefined) return null;
-  return loadViewer(s.uid, s.sv);
+  if (s.uid && s.sv !== undefined) return loadViewer(s.uid, s.sv);
+  // M16 (MOB-04, approved by Swagat on 26 Nov 2026): no cookie, but the student app's bearer token, so its routes run
+  // the same DAL reads and actions as the pages. A browser never sends this header on its own.
+  const authorization = (await headers()).get('authorization');
+  if (!authorization) return null;
+  const { readMobileToken } = await import('@/lib/mobile/session');
+  return (await readMobileToken(authorization))?.viewer ?? null;
 });
 
 // The check every session passes, a browser's cookie or (M16, MOB-01) the mobile app's token: an active account whose

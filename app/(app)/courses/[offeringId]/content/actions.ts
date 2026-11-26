@@ -2,7 +2,7 @@
 
 import { refresh } from 'next/cache';
 import mongoose from 'mongoose';
-import { action } from '@/lib/action';
+import { action, refreshPage } from '@/lib/action';
 import { writeAudit } from '@/lib/audit';
 import { offeringAccess, requireInstructor } from '@/lib/auth/access';
 import type { Viewer } from '@/lib/auth/session';
@@ -439,6 +439,6 @@ export const completeLesson = action(
       throw error;
     }
     await addEngagement([{ offeringId, studentId: viewer.id, at: now, inc: { lessonsCompleted: 1 } }]);
-    refresh();
+    refreshPage();
   },
 );

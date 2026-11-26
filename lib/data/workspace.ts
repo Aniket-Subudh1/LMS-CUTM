@@ -93,7 +93,8 @@ async function offeringScope(viewer: Viewer) {
 
 export async function listMyOfferings(
   page: number,
-  filters: { q?: string; termId?: string; departmentId?: string },
+  // M16 (MOB-04): `status` narrows a student's list to active or completed courses for the mobile app.
+  filters: { q?: string; termId?: string; departmentId?: string; status?: 'active' | 'completed' },
 ): Promise<{ rows: MyOfferingRow[]; total: number }> {
   const viewer = await requireViewer(['admin', 'dean', 'hod', 'faculty', 'student']);
   await db();
@@ -104,6 +105,7 @@ export async function listMyOfferings(
     ...(q ? { $text: { $search: q } } : {}),
     ...(filters.termId ? { termId: filters.termId } : {}),
     ...(filters.departmentId ? { departmentId: filters.departmentId } : {}),
+    ...(filters.status ? { status: filters.status } : {}),
   };
   const [docs, total] = await Promise.all([
     Offering.find(filter, {

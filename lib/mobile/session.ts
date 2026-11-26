@@ -77,8 +77,7 @@ export async function startMobileSession(user: { id: string; sessionVersion: num
 
 // The signed-in student behind `Authorization: Bearer <token>`, or null. Only students hold a mobile token, and an
 // account that has lost the role since is refused like a signed-out one.
-export async function readMobileSession(request: Request): Promise<{ viewer: Viewer; token: MobileToken } | null> {
-  const header = request.headers.get('authorization') ?? '';
+export async function readMobileToken(header: string): Promise<{ viewer: Viewer; token: MobileToken } | null> {
   const sealed = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (!sealed) return null;
   const parsed = TokenData.safeParse(
