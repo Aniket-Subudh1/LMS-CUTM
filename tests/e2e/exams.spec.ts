@@ -64,7 +64,8 @@ test('an admin locks a course, sends and brings back its marks and publishes; a 
 
   // 40.5 + 45 = 85.5, rounded up once to 86 %: A+, 9 points.
   const student = await signedIn(browser, 'student01@seed.cutm.test');
-  await student.getByRole('link', { name: 'Results' }).click();
+  // The sidebar's link; M10's Home also has a "My results" button.
+  await student.getByRole('link', { name: 'Results', exact: true }).click();
   await expect(student.getByRole('heading', { name: '2025-EVEN · Even semester 2025-26' })).toBeVisible();
   await expect(student.getByText('LAB0201 · Programming Lab', { exact: true })).toBeVisible();
   await expect(student.getByText('86% · 9 points')).toBeVisible();

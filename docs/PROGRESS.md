@@ -37,7 +37,7 @@ The living record of the build. Agents append; humans sign validations. Newest l
 | M12 DSW look | Done — awaiting human validation. Committed on main, not pushed | | Owner request, 12 Nov 2026: the Devsomeware (DSW) site's look, dark and light; plan in the 12 Nov 2026 entry |
 | M13 Devsomeware branding | Done — awaiting human validation. Committed on main, not pushed | | Owner request, 12 Nov 2026: no CUTM name or logo in the product |
 | M14 Roles | Done — awaiting human validation. M14a and M14b committed on main, not pushed | | Plan in `docs/milestones/M14-roles.md` |
-| M16 Mobile API | Done — awaiting human validation. All 59 routes (M16a–e) on branch `m16-mobile-api`, not merged or pushed | | Owner request, **approved by Swagat, 26 Nov 2026** (Q-13). Plan, phases and rollback in `docs/milestones/M16-mobile-api.md` |
+| M16 Mobile API | Done — awaiting human validation. All 59 routes (M16a–e) on `main`, pushed 26 Nov 2026 and auto-deployed to the test server | | Owner request, **approved by Swagat, 26 Nov 2026** (Q-13). Plan, phases and rollback in `docs/milestones/M16-mobile-api.md` |
 
 ## 3. Open questions
 
@@ -4472,4 +4472,17 @@ Swagat asked for every remaining route in one go, with nothing on the web affect
   - An assessment listed, opened, started, saved, handed in (409 the second time), with no result before publishing and no answer key in the attempt.
   - An upload by attempt (404 for someone else's attempt); notifications listed, counted, read (404 for another person's) and read all.
 - `npm run build`: passes; 58 mobile routes, all dynamic (ƒ). The first try stopped on Next.js's security notice for 16.4.3, the retry built. No route logged an error while building.
+
+### 2026-11-26 · Two out-of-date e2e tests · Claude Code (at Swagat's request)
+
+CI's e2e job failed on `0b3f495`. The cause was two tests that predate the web's own changes; M16 had not touched either page.
+- `auth.spec.ts`, the invited-admin test:
+  - Signed out, `/home` now goes to `/login?next=%2Fhome` (M03c T14, `c663886`).
+  - Home now greets "Good morning/afternoon/evening, <name>" (M10, `5259f7d`) where the test expected "Hello, <name>".
+- `exams.spec.ts`: a student's Home has a "My results" button beside the sidebar's "Results" link (M10), so the test's "Results" matched two links. On CI's retry the course was already locked from the first try, which is the "Ready to lock" error the log shows.
+
+**Verification**: local MongoDB 8.2 replica set, Redis and Mailpit, the CI job's `.env.e2e`, `npm run build`, `db:indexes:e2e`, `db:seed:e2e`.
+- Before the fix: `npx playwright test tests/e2e/auth.spec.ts tests/e2e/exams.spec.ts` gave the same 2 failures as CI.
+- After it: `6 passed`.
+- The other e2e specs were not run here (they need RustFS and LiveKit). CI passed them on `0b3f495` (25 passed).
 

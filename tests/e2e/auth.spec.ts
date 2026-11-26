@@ -92,7 +92,8 @@ test('invited admin sets a password, signs in and out, and resets a forgotten pa
   const name = 'Asha Mohanty';
 
   await page.goto('/home');
-  await expect(page).toHaveURL(/\/login$/);
+  // M03c T14: signed out, the page asked for comes back after sign-in.
+  await expect(page).toHaveURL(/\/login\?next=%2Fhome$/);
 
   const invite = createAdmin(email, name);
   expect(await emailLink(email, 'Welcome to Devsomeware LMS: set your password')).toBe(invite);
@@ -101,7 +102,8 @@ test('invited admin sets a password, signs in and out, and resets a forgotten pa
   await setPassword(page, invite, 'first-password-123');
   // Setting the password signs the person in and lands on Home (the role chips left Home in the UI redesign).
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('heading', { name: 'Hello, Asha' })).toBeVisible();
+  // M10: Home greets by the time of day in IST.
+  await expect(page.getByRole('heading', { name: /^Good (morning|afternoon|evening), Asha$/ })).toBeVisible();
 
   await page.goto(invite);
   await expect(page.getByRole('heading', { name: 'Link not valid' })).toBeVisible();
