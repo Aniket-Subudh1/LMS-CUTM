@@ -55,8 +55,14 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   await connection();
   const s = await session();
   if (!s.uid || s.sv === undefined) return null;
+  return loadViewer(s.uid, s.sv);
+});
+
+// The check every session passes, a browser's cookie or (M16, MOB-01) the mobile app's token: an active account whose
+// sessionVersion still matches, so signing out everywhere and changing the password end both.
+export async function loadViewer(uid: string, sv: number): Promise<Viewer | null> {
   await db();
-  const user = await User.findById(s.uid, {
+  const user = await User.findById(uid, {
     name: 1,
     email: 1,
     roles: 1,
@@ -65,7 +71,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     sessionVersion: 1,
     status: 1,
   }).lean();
-  if (!user || user.status !== 'active' || user.sessionVersion !== s.sv) return null;
+  if (!user || user.status !== 'active' || user.sessionVersion !== sv) return null;
   return {
     id: String(user._id),
     name: user.name,
@@ -74,7 +80,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     departmentId: user.departmentId ? String(user.departmentId) : null,
     schoolId: user.schoolId ? String(user.schoolId) : null,
   };
-});
+}
 
 export async function requireViewer(roles?: readonly Role[]): Promise<Viewer> {
   const viewer = await getViewer();

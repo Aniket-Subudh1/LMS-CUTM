@@ -1,8 +1,11 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { isValidObjectId } from 'mongoose';
-import { requireViewer } from '@/lib/auth/session';
+import { writeAudit } from '@/lib/audit';
+import { hashPassword, verifyPassword } from '@/lib/auth/password';
+import { requireViewer, type Viewer } from '@/lib/auth/session';
 import { db } from '@/lib/db';
+import { AppError } from '@/lib/errors';
 import { githubConfigured } from '@/lib/integrations/github';
 import { Batch } from '@/lib/models/batch';
 import { Course } from '@/lib/models/course';
@@ -167,4 +170,47 @@ export async function getGithubLink(): Promise<GithubLink> {
   await db();
   const user = await User.findById(viewer.id, { github: 1 }).lean();
   return { ready: githubConfigured(), login: user?.github?.login ?? null, linkedAt: user?.github?.linkedAt ?? null };
+}
+
+// The account's own writes, from the Profile page and (M16, MOB-01) the mobile app. Callers pass the signed-in
+// viewer; each returns what the caller needs to keep this device signed in.
+
+// Ends every other session; the new sessionVersion lets the caller re-sign this one.
+export async function changeOwnPassword(viewer: Viewer, current: string, password: string): Promise<number> {
+  if (password.toLowerCase() === viewer.email) {
+    throw new AppError('VALIDATION', 'Your password must not be your email address.');
+  }
+  await db();
+  const user = await User.findById(viewer.id, { passwordHash: 1 }).lean();
+  if (!user?.passwordHash || !(await verifyPassword(user.passwordHash, current))) {
+    throw new AppError('VALIDATION', 'Your current password is incorrect.');
+  }
+  const updated = await User.findByIdAndUpdate(
+    viewer.id,
+    { $set: { passwordHash: await hashPassword(password) }, $inc: { sessionVersion: 1 } },
+    { projection: { sessionVersion: 1 }, returnDocument: 'after' },
+  ).lean();
+  if (!updated) throw new AppError('NOT_FOUND', 'Your account no longer exists.');
+  await writeAudit({ actorId: viewer.id, action: 'user.password_changed', entity: 'user', entityId: viewer.id });
+  return updated.sessionVersion;
+}
+
+export async function revokeOwnSessions(viewer: Viewer): Promise<void> {
+  await db();
+  await User.updateOne({ _id: viewer.id }, { $inc: { sessionVersion: 1 } });
+  await writeAudit({ actorId: viewer.id, action: 'user.sessions_revoked', entity: 'user', entityId: viewer.id });
+}
+
+export async function unlinkOwnGithub(viewer: Viewer): Promise<void> {
+  await db();
+  const user = await User.findByIdAndUpdate(viewer.id, { $unset: { github: 1 } }, { projection: { github: 1 } }).lean();
+  if (user?.github) {
+    await writeAudit({
+      actorId: viewer.id,
+      action: 'user.github_unlinked',
+      entity: 'user',
+      entityId: viewer.id,
+      before: { login: user.github.login },
+    });
+  }
 }

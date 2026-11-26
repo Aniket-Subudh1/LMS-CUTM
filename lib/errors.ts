@@ -18,6 +18,8 @@ export class AppError extends Error {
     message: string,
     // Per-field messages for failures found after parsing (for example, the rows of a rejected CSV).
     readonly fieldErrors?: Partial<Record<string, string[]>>,
+    // M16 (MOB-01): seconds until a RATE_LIMITED caller may try again; the mobile API sends it as `Retry-After`.
+    readonly retryAfterSec?: number,
   ) {
     super(message);
   }

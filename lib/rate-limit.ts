@@ -10,8 +10,14 @@ export async function limit(name: string, subject: string, max: number, windowMs
   const count = await redis().incr(key);
   if (count === 1) await redis().pexpire(key, windowMs);
   if (count > max) {
-    const minutes = Math.ceil((windowMs - (Date.now() % windowMs)) / 60_000);
-    throw new AppError('RATE_LIMITED', `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
+    const leftMs = windowMs - (Date.now() % windowMs);
+    const minutes = Math.ceil(leftMs / 60_000);
+    throw new AppError(
+      'RATE_LIMITED',
+      `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
+      undefined,
+      Math.ceil(leftMs / 1000),
+    );
   }
   return { refund: () => redis().multi().decr(key).pexpire(key, windowMs).exec() };
 }
