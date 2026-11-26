@@ -14,29 +14,37 @@ const back = (result: 'linked' | 'taken' | 'failed') =>
   Response.redirect(new URL(`/profile?github=${result}`, env().APP_URL), 302);
 
 export async function GET(request: Request): Promise<Response> {
-  const viewer = await getViewer();
-  if (!viewer) return Response.redirect(new URL('/login', env().APP_URL), 302);
   const params = new URL(request.url).searchParams;
   const code = params.get('code');
-  const state = await readToken(params.get('state') ?? '', ['github']);
-  if (!code || !state || state.uid !== viewer.id) return back('failed');
+  const state = await readToken(params.get('state') ?? '', ['github', 'github-app']);
+  // M16 (MOB-03, approved by Swagat on 26 Nov 2026): a link started in the mobile app comes back in a browser without
+  // the LMS cookie, so its sealed state alone names the student (still checked against their sessionVersion below).
+  let userId: string;
+  if (state?.purpose === 'github-app') {
+    userId = state.uid;
+  } else {
+    const viewer = await getViewer();
+    if (!viewer) return Response.redirect(new URL('/login', env().APP_URL), 302);
+    userId = viewer.id;
+  }
+  if (!code || !state || state.uid !== userId) return back('failed');
   await db();
-  const user = await User.findById(viewer.id, { sessionVersion: 1 }).lean();
+  const user = await User.findById(userId, { sessionVersion: 1 }).lean();
   if (!user || user.sessionVersion !== state.sv) return back('failed');
   let account: { id: number; login: string };
   try {
     account = await exchangeOAuthCode(code);
   } catch (error) {
-    log.warn('github link failed', { userId: viewer.id, error });
+    log.warn('github link failed', { userId, error });
     return back('failed');
   }
-  if (await User.exists({ 'github.id': account.id, _id: { $ne: viewer.id } })) return back('taken');
-  await User.updateOne({ _id: viewer.id }, { $set: { github: { ...account, linkedAt: new Date() } } });
+  if (await User.exists({ 'github.id': account.id, _id: { $ne: userId } })) return back('taken');
+  await User.updateOne({ _id: userId }, { $set: { github: { ...account, linkedAt: new Date() } } });
   await writeAudit({
-    actorId: viewer.id,
+    actorId: userId,
     action: 'user.github_linked',
     entity: 'user',
-    entityId: viewer.id,
+    entityId: userId,
     after: { login: account.login },
   });
   return back('linked');

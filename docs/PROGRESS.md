@@ -37,6 +37,7 @@ The living record of the build. Agents append; humans sign validations. Newest l
 | M12 DSW look | Done — awaiting human validation. Committed on main, not pushed | | Owner request, 12 Nov 2026: the Devsomeware (DSW) site's look, dark and light; plan in the 12 Nov 2026 entry |
 | M13 Devsomeware branding | Done — awaiting human validation. Committed on main, not pushed | | Owner request, 12 Nov 2026: no CUTM name or logo in the product |
 | M14 Roles | Done — awaiting human validation. M14a and M14b committed on main, not pushed | | Plan in `docs/milestones/M14-roles.md` |
+| M16 Mobile API | In progress. M16a (auth and account, 9 routes) done, awaiting human validation; M16b–M16e not started | | Owner request, **approved by Swagat, 26 Nov 2026** (Q-13). Plan, phases and rollback in `docs/milestones/M16-mobile-api.md` |
 
 ## 3. Open questions
 
@@ -56,7 +57,7 @@ Owner `@client` = Saneev Sir / CUTM; `@dev` = delivery team. "Blocks" names what
 | Q-10 | Languages and lab types beyond C, C++, Java? | @client | C, C++, Java only | LAB-06 | Open |
 | Q-11 | Expected scale: students, faculty, programs, concurrent live-class users | @client | 02 §11 targets (A-03) | M11 sizing | Open |
 | Q-12 | Hosting (university servers or vendor cloud) and data-residency requirements | @client | Docker on Linux; any S3 | M11 deploy | Open |
-| Q-13 | SSO with university systems (ERP, email)? Mobile app? | @client | Email + password; responsive web | — | Open |
+| Q-13 | SSO with university systems (ERP, email)? Mobile app? | @client | Email + password; responsive web | — | Mobile app answered 26 Nov 2026 (**Swagat**, M16): a separate student app, served by `/api/mobile/v1` (01 §7.16). SSO still open |
 | Q-14 | Support person: hours, channels (phone, chat, email), SLA | @client | 11 §8 proposal | — | Open |
 | Q-15 | Target go-live date; which semester/batch first | @client | R1 pilot after M04 | Release plan | Open |
 | Q-16 | Format and deadline of the D2L review report | @client | — (not code) | — | Open |
@@ -106,6 +107,8 @@ Owner `@client` = Saneev Sir / CUTM; `@dev` = delivery team. "Blocks" names what
 | Q-61 | Submissions created before M04b (18 Oct 2026) have no `similar` field, and lean reads do not apply defaults, so `listSubmissions` (`lib/data/assessments.ts`, `d.similar.length`) throws and a teacher's Hand-ins page for such an assessment shows "Something went wrong". Found in the local e2e database (37 of 124 submissions) during the M12 walk; the hosted database may hold such submissions too. Backfill `similar: []` on the hosted database (a one-off `updateMany`), or read it defensively? | @dev | Not changed; the local e2e database was backfilled for the walk | Grading old assessments | Open |
 | Q-62 | Can a student be a teaching assistant (a senior helping juniors)? | @client | No: only faculty accounts (research scholars get faculty accounts). Allowing students means opening the action roles of the allowed tasks to `student` | — | Open |
 | Q-63 | Are the teaching assistant's limits right? Refused: enrolment, the TA list, the course plan, rubric and project review marks, publishing results and result rules, what an assessment counts toward, the cover. Allowed: lessons, live classes and attendance, building, opening and grading assessments, projects, the question bank | @client | As listed (M14 decision 4) | — | Open |
+| Q-64 | The student app's web build runs on another origin than the LMS. Should `/api/mobile/v1` answer CORS for it, and for which origins? | @dev (Swagat) | No CORS: the iOS and Android apps do not need it | the app's web build | Open |
+| Q-65 | The DAL reads (`lib/data/*`) call `requireViewer()`, which reads the cookie. For M16b on, should `getViewer()` also accept a mobile bearer token, or should each read take the viewer as an argument? | @dev (Swagat) | Decided at the start of M16b, before any read route | M16b | Open |
 | Q-36 | After the first publish, a teacher's saved edits to the plan and calendar show on the Overview at once; publishing again only notifies and emails students (05 §3.8 keeps one plan per offering, no draft copy). Should students see only the last published version instead? That needs a draft copy of the plan and calendar | @client | As built: saved edits are visible; the Course plan page says so before publishing again (A-49) | — | Open |
 
 ## 4. Assumptions register
@@ -348,6 +351,10 @@ Owner `@client` = Saneev Sir / CUTM; `@dev` = delivery team. "Blocks" names what
 | A-234 | Inter reaches email through a Google Fonts `<link>`; Gmail and Outlook on Windows ignore it and use the fallback stack (Segoe UI, Roboto, Helvetica, Arial) | M03c | — |
 | A-235 | "Add to your calendar" offers Google Calendar and Outlook.com links (Outlook's `deeplink/compose`, which opens a new event after sign-in); Apple Calendar, Outlook on the desktop and work Outlook accounts use the attached `invite.ics`. The plain-text part points only to the attachment | M03c | — |
 | A-236 | No "Copy" button for a passcode or sign-in code: email runs no script. The code sits alone in a tinted box, in large type, with `user-select:all` so one tap selects it where the client honours that | M03c | — |
+| A-237 | A GitHub link started in the mobile app is accepted at the callback without a browser session (its sealed 10-minute `github-app` state names the student); the risk is in 09 §9 | M16a | — |
+| A-238 | The mobile "forgot password" always answers 204, though the page says whether the email exists (the app's contract asks for it) | M16a | — |
+| A-239 | The app's contract has no `CONFLICT`; the mobile routes send it as 409 `CLOSED`, and send one message per field where the LMS keeps a list | M16a | — |
+| A-240 | Sign-in records `lastLoginAt` before refusing a non-student, as the password was right | M16a | — |
 
 ## 5. Log
 
@@ -4388,3 +4395,36 @@ ROL-04: a teaching assistant per offering (`docs/milestones/M14-roles.md`, decis
   - `tests/integration/access.test.ts`: `assist`; `requireTeach` refuses a TA and an overseeing HoD; `requireInstructor` allows a TA; a TA manages the class's assessments; an offering without `assistantIds` is read without failing.
   - `tests/integration/offerings.test.ts`: a teacher sets faculty TAs, audited; a student, a teacher, eleven people and an empty list are each handled; the department's head may set them; a TA or a stranger may not; a TA adds a module but is refused adding a student and publishing results; the class lists as taught in the TA's courses.
 
+
+### 2026-11-26 · M16a · Claude Code (approved by Swagat)
+
+Owner request, **approved by Swagat on 26 Nov 2026**: a JSON API for the student mobile app (`lms-student-app`). Plan, phases and rollback are in `docs/milestones/M16-mobile-api.md`. Everything is tagged `M16` / `MOB-`.
+
+**Created**
+- Shared with the web, no change in what the web does (commit `M16a(auth)`):
+  - `lib/auth/sign-in.ts`: `checkPassword`, `requestResetLink`, `setPasswordWithToken`, moved out of `app/(auth)/actions.ts`.
+  - `lib/data/users.ts`: `changeOwnPassword`, `revokeOwnSessions`, `unlinkOwnGithub`, moved out of `app/(app)/profile/actions.ts`.
+  - `lib/auth/session.ts`: `loadViewer`, split out of `getViewer`.
+  - `lib/errors.ts`: `AppError.retryAfterSec`. `lib/rate-limit.ts` fills it.
+- Mobile (commit `M16a(mobile)`):
+  - `lib/mobile/session.ts`, `lib/mobile/route.ts`.
+  - 9 routes under `app/api/mobile/v1/` (auth: sign-in, sign-out, forgot-password, reset-password; me: profile, password, sign-out-everywhere, github/link, github).
+  - `lib/auth/tokens.ts`: the `github-app` purpose. `app/api/auth/github/callback/route.ts`: accepts that state without a cookie.
+  - `tests/integration/mobile-api.test.ts` (17 tests).
+- Docs: 01 §4 and §7.16; 02 §4.7; 06 §3; 09 §4 and §9; `docs/milestones/M16-mobile-api.md`; Q-13 answered; Q-64, Q-65; A-237–A-240.
+
+**Not done**
+- M16b–M16e (50 routes).
+- CORS for the app's web build (Q-64).
+- Not tried against the real app or a real GitHub App.
+
+**Assumptions**: A-237–A-240.
+
+**Open questions**: Q-64, Q-65.
+
+**Verification**
+- `npm run check`: lint 0 errors (1 warning, already there before M16: `tests/integration/meetings.test.ts:560`); typecheck clean; unit tests 687 passed.
+- `npm run test:integration` (Redis 8 from Homebrew, run only for the tests):
+  - Run 1: 31 files, 401 passed (384 before M16 + 17 new).
+  - Run 2: one failure in `attainment.test.ts` ("Work it out again"), a 30 s timeout on a test that takes about 25 s. Run 3: 401 passed. That file alone: 14 passed, twice.
+- `npm run build`: passes. The 9 routes are dynamic (ƒ). The build first stopped once on Next.js's notice that 16.4.3 has a published security advisory; the retry built. The upgrade is left to the owner.

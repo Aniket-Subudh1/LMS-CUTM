@@ -36,7 +36,7 @@ Nothing in this section is built without written client approval recorded in `PR
 - The university exam system itself — the LMS only consumes and supplies data through its interface.
 
 **Excluded by the delivery team (not requested; would need approval):**
-- Native mobile apps (the web app is responsive), offline mode, push notifications to devices.
+- Native mobile apps (the web app is responsive), offline mode, push notifications to devices. **Changed 26 Nov 2026, approved by Swagat (M16):** the LMS serves a JSON API for the separate student mobile app (`lms-student-app`), §7.16. Offline mode and push notifications to devices stay out.
 - SSO / ERP / student-information-system integration (pending Q-13). Login is email + password.
 - Admissions, fees, payments, hostel, library, timetable generation.
 - Discussion forums, student-to-student chat, social features. (One exception, at Aniket's request on 17 Oct 2026: the chat inside a running live class, which reaches only the people in the room then and is not stored. Raising a hand in a live class is also in; hand-raise analytics stay out. M03c, at Aniket's request the same day: emoji reactions in a live class, sent only to the people in the room and not stored; polls (M03c T6: answers are counted, who answered what is never shown), breakout rooms, a whiteboard and captions follow in their M03c tasks.)
@@ -264,6 +264,21 @@ Priority: **Must** = stated in the call · **Should** = strongly implied · **Co
 | ROL-03 | Reports narrowed to what the viewer oversees: all (admin), a school (dean), a department (HoD) | Must | M14 | Build |
 | ROL-04 | Teaching assistants per offering: the class's day-to-day work, without its set-up or marks release | Must | M14 | Build |
 | ROL-05 | Unlocking marks stays admin-only, with a reason | Must | M14 | Rule (unchanged) |
+
+### 7.16 Mobile API (owner request, approved by Swagat, 26 Nov 2026 — M16)
+
+The student mobile app (`lms-student-app`, Expo) calls these routes under `/api/mobile/v1`. Its `docs/05-API-CONTRACT.md` is the contract. Each route serves the same data, through the same DAL functions and access rules, as the web page it mirrors. Everything for M16 is tagged `M16` / `MOB-` in code, docs and commits, so it can be found and rolled back.
+
+| ID | Requirement | Priority | Milestone | Status |
+|---|---|---|---|---|
+| MOB-01 | Students sign in to the app with a bearer token (12 h, the web session's checks); sign out one device or all; change password; read their profile. Only the `student` role | Must | M16a | Build |
+| MOB-02 | Forgot and reset password (and invitations) from the app, with the web's limits; "forgot" never says whether an email has an account | Must | M16a | Build |
+| MOB-03 | Link and unlink a GitHub account from the app | Must | M16a | Build |
+| MOB-04 | Home, courses, course pages, lessons, files and uploads, beacon | Must | M16b | Not started |
+| MOB-05 | Live classes and meetings | Must | M16c | Not started |
+| MOB-06 | Assessments, attempts, tests and results | Must | M16d | Not started |
+| MOB-07 | Marks, results, projects, share links, notifications | Must | M16e | Not started |
+| MOB-08 | Push-notification devices (`/me/devices`) | Could | — | Out until approved (§4) |
 
 ## 8. Glossary
 

@@ -158,6 +158,9 @@ Paths are exact. Do not create folders not listed here without updating this sec
 ### 4.6 Background job
 Producer: `await mailQueue().add(name, payload, { jobId })` with a deterministic `jobId` so duplicates are no-ops. Consumer: `worker/jobs/<queue>.ts` validates the payload with its Zod schema, does idempotent work (upserts, "set" not "increment" unless the key is unique per event), and logs completion. Retries: exponential backoff, 5 attempts; failures stay in the failed set for the admin integrations page.
 
+### 4.7 Mobile API (M16, MOB-01–07, approved by Swagat 26 Nov 2026)
+The student mobile app calls `/api/mobile/v1/*` with `Authorization: Bearer <token>` (M16 milestone file). Each route is built with `publicRoute` / `studentRoute` / `studentRouteWith` (`lib/mobile/route.ts`): read the token (`lib/mobile/session.ts`: unseal, Redis deny list, `loadViewer`, student role) → parse the JSON body with Zod → call the same DAL function or shared write the web page uses → answer JSON, or `{ code, message, fieldErrors? }` mapped from `AppError`. No logic lives in a mobile route that the web does not also run.
+
 ## 5. Rendering and caching model (Next.js 16.4, Cache Components on)
 
 `next.config.ts` already sets `cacheComponents: true` and `partialPrefetching: true`. Consequences you must design for (verified with a production build of the canonical patterns):
