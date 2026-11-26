@@ -274,10 +274,10 @@ The student mobile app (`lms-student-app`, Expo) calls these routes under `/api/
 | MOB-01 | Students sign in to the app with a bearer token (12 h, the web session's checks); sign out one device or all; change password; read their profile. Only the `student` role | Must | M16a | Build |
 | MOB-02 | Forgot and reset password (and invitations) from the app, with the web's limits; "forgot" never says whether an email has an account | Must | M16a | Build |
 | MOB-03 | Link and unlink a GitHub account from the app | Must | M16a | Build |
-| MOB-04 | Home, courses, course pages, lessons, files and uploads, beacon | Must | M16b | Not started |
-| MOB-05 | Live classes and meetings | Must | M16c | Not started |
-| MOB-06 | Assessments, attempts, tests and results | Must | M16d | Not started |
-| MOB-07 | Marks, results, projects, share links, notifications | Must | M16e | Not started |
+| MOB-04 | Home, courses, course pages, lessons, files and uploads, beacon | Must | M16b | Build |
+| MOB-05 | Live classes and meetings | Must | M16c | Build |
+| MOB-06 | Assessments, attempts, tests and results | Must | M16d | Build |
+| MOB-07 | Marks, results, projects, share links, notifications | Must | M16e | Build |
 | MOB-08 | Push-notification devices (`/me/devices`) | Could | — | Out until approved (§4) |
 
 ## 8. Glossary

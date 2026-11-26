@@ -37,7 +37,7 @@ The living record of the build. Agents append; humans sign validations. Newest l
 | M12 DSW look | Done — awaiting human validation. Committed on main, not pushed | | Owner request, 12 Nov 2026: the Devsomeware (DSW) site's look, dark and light; plan in the 12 Nov 2026 entry |
 | M13 Devsomeware branding | Done — awaiting human validation. Committed on main, not pushed | | Owner request, 12 Nov 2026: no CUTM name or logo in the product |
 | M14 Roles | Done — awaiting human validation. M14a and M14b committed on main, not pushed | | Plan in `docs/milestones/M14-roles.md` |
-| M16 Mobile API | In progress. M16a (auth and account, 9 routes) done, awaiting human validation; M16b–M16e not started | | Owner request, **approved by Swagat, 26 Nov 2026** (Q-13). Plan, phases and rollback in `docs/milestones/M16-mobile-api.md` |
+| M16 Mobile API | Done — awaiting human validation. All 59 routes (M16a–e) on branch `m16-mobile-api`, not merged or pushed | | Owner request, **approved by Swagat, 26 Nov 2026** (Q-13). Plan, phases and rollback in `docs/milestones/M16-mobile-api.md` |
 
 ## 3. Open questions
 
@@ -108,7 +108,7 @@ Owner `@client` = Saneev Sir / CUTM; `@dev` = delivery team. "Blocks" names what
 | Q-62 | Can a student be a teaching assistant (a senior helping juniors)? | @client | No: only faculty accounts (research scholars get faculty accounts). Allowing students means opening the action roles of the allowed tasks to `student` | — | Open |
 | Q-63 | Are the teaching assistant's limits right? Refused: enrolment, the TA list, the course plan, rubric and project review marks, publishing results and result rules, what an assessment counts toward, the cover. Allowed: lessons, live classes and attendance, building, opening and grading assessments, projects, the question bank | @client | As listed (M14 decision 4) | — | Open |
 | Q-64 | The student app's web build runs on another origin than the LMS. Should `/api/mobile/v1` answer CORS for it, and for which origins? | @dev (Swagat) | No CORS: the iOS and Android apps do not need it | the app's web build | Open |
-| Q-65 | The DAL reads (`lib/data/*`) call `requireViewer()`, which reads the cookie. For M16b on, should `getViewer()` also accept a mobile bearer token, or should each read take the viewer as an argument? | @dev (Swagat) | Decided at the start of M16b, before any read route | M16b | Open |
+| Q-65 | The DAL reads (`lib/data/*`) call `requireViewer()`, which reads the cookie. For M16b on, should `getViewer()` also accept a mobile bearer token, or should each read take the viewer as an argument? | @dev (Swagat) | — | — | Decided 26 Nov 2026 (M16b, Swagat asked for all the routes with nothing on the web affected): `getViewer()` falls back to the token, so no DAL function changes (M16 milestone file) |
 | Q-36 | After the first publish, a teacher's saved edits to the plan and calendar show on the Overview at once; publishing again only notifies and emails students (05 §3.8 keeps one plan per offering, no draft copy). Should students see only the last published version instead? That needs a draft copy of the plan and calendar | @client | As built: saved edits are visible; the Course plan page says so before publishing again (A-49) | — | Open |
 
 ## 4. Assumptions register
@@ -355,6 +355,11 @@ Owner `@client` = Saneev Sir / CUTM; `@dev` = delivery team. "Blocks" names what
 | A-238 | The mobile "forgot password" always answers 204, though the page says whether the email exists (the app's contract asks for it) | M16a | — |
 | A-239 | The app's contract has no `CONFLICT`; the mobile routes send it as 409 `CLOSED`, and send one message per field where the LMS keeps a list | M16a | — |
 | A-240 | Sign-in records `lastLoginAt` before refusing a non-student, as the password was right | M16a | — |
+| A-241 | The app resumes an unfinished video at about the end of its watched share (`durationSec × progressPct`); the web player starts at 0 | M16b | — |
+| A-242 | The app's room state says `handRaised: false`: a raised hand is the LiveKit attribute `hand`, which the app reads from its own connection | M16c | — |
+| A-243 | A project's review marks are `null` in the app's project view, as the web's project page shows a student none; their rubric marks show under Marks | M16e | — |
+| A-244 | A project member's GitHub `additions` are the web's lines changed and `deletions` 0: the web keeps one figure per member | M16e | — |
+| A-245 | List routes answer the web's page size (10) whatever `pageSize` the app asks for, and say so in `pageSize`; a syllabus PDF's `size` is 0, as the catalogue does not keep it | M16b | — |
 
 ## 5. Log
 
@@ -4428,3 +4433,43 @@ Owner request, **approved by Swagat on 26 Nov 2026**: a JSON API for the student
   - Run 1: 31 files, 401 passed (384 before M16 + 17 new).
   - Run 2: one failure in `attainment.test.ts` ("Work it out again"), a 30 s timeout on a test that takes about 25 s. Run 3: 401 passed. That file alone: 14 passed, twice.
 - `npm run build`: passes. The 9 routes are dynamic (ƒ). The build first stopped once on Next.js's notice that 16.4.3 has a published security advisory; the retry built. The upgrade is left to the owner.
+
+### 2026-11-26 · M16b–M16e · Claude Code (approved by Swagat)
+
+Swagat asked for every remaining route in one go, with nothing on the web affected. All 50 are built, so with M16a the app's whole contract is served: 59 endpoints in 58 route files, the optional devices pair excepted.
+
+**Created**
+- Web, no change in behaviour (commit `M16b(web)`):
+  - `lib/auth/session.ts`: `getViewer()` reads the app's token when there is no cookie (Q-65).
+  - `lib/action.ts`: `fromMobileApi` and `refreshPage()`. `refreshPage()` replaces `refresh()` in `completeLesson`, `answerPoll`, `joinMeeting`, `requestTestFile`, `moveTask`, `linkRepository` and `markAllRead`.
+  - `lib/data/workspace.ts`: `listMyOfferings` takes an optional `status`.
+  - `tests/next-request.ts`: `headers()` can carry a token.
+- Mobile (commit `M16b–e(mobile)`):
+  - Routes under `app/api/mobile/v1/`:
+    - home, courses, course, overview, plan, syllabus, outcomes, content, lesson, complete, beacon, files/url, uploads;
+    - live tab, class page, join, room, hand, poll answer, meetings, meeting, meeting link and its join;
+    - course assessments, tests, lobby, start, attempt, answer, flag, section enter, run, proctor, snapshots, submit, results, files;
+    - marks, results, projects, project, task move, repository, test link and enter, notifications, unread count, read one, read all.
+  - `lib/mobile/route.ts`: params, query, `unwrap`, `redirectOf`, Next's signals turned into 401/404.
+  - `lib/mobile/shapes.ts`, `lib/mobile/attempt.ts`.
+  - `tests/integration/mobile-routes.test.ts`: 11 tests, each called with only a bearer token.
+- Docs: 01 §7.16 (MOB-04–07 Build); 02 §4.7; 06 §3; 09 §9; the milestone file (design, rollback, checklist); Q-65 decided; A-241–A-245.
+
+**Not done**
+- The devices pair (MOB-08): out of scope until approved.
+- CORS for the app's web build (Q-64).
+- Nothing tried against the real app, a real LiveKit or a real phone. The validation checklist in the milestone file is for a human.
+
+**Assumptions**: A-241–A-245.
+
+**Verification**
+- `npm run check`: lint 0 errors (the one warning predates M16); typecheck clean; unit tests 687 passed.
+- `npm run test:integration`: 32 files, **412 passed**. That is every web test from before M16 (384), M16a's 17, and the 11 new ones.
+- The new tests reach each phase through the real DAL and actions:
+  - Home; the course list, including the new filter, with the web's call without it unchanged; the course and its tabs; 404 for a student not enrolled and for a bad id; the unpublished plan.
+  - Lessons, prev and next; completing a link lesson (a video refused); a file URL through the web's download check (404 for an outsider).
+  - The Live tab, the class page and join (404 for an outsider).
+  - An assessment listed, opened, started, saved, handed in (409 the second time), with no result before publishing and no answer key in the attempt.
+  - An upload by attempt (404 for someone else's attempt); notifications listed, counted, read (404 for another person's) and read all.
+- `npm run build`: passes; 58 mobile routes, all dynamic (ƒ). The first try stopped on Next.js's security notice for 16.4.3, the retry built. No route logged an error while building.
+

@@ -17,14 +17,16 @@ The student mobile app (`lms-student-app`, Expo/React Native) needs a JSON API. 
 
 ## Rollback
 
-Everything M16 adds is in `app/api/mobile/` and `lib/mobile/`. Each change to an existing file has an `M16` / `MOB-` comment and its own commit:
+Everything M16 adds is in `app/api/mobile/` and `lib/mobile/`. Each change to an existing file carries an `M16` / `MOB-` comment, on branch `m16-mobile-api`:
 
 | Commit | What | Effect on the web |
 |---|---|---|
-| `M16a(auth): share the account writes …` | Moves code out of `app/(auth)/actions.ts` and `app/(app)/profile/actions.ts` into `lib/auth/sign-in.ts` and `lib/data/users.ts`; splits `loadViewer` out of `getViewer`; adds `retryAfterSec` to `AppError` | None: the same code, called from a new place |
-| `M16a(mobile): sign-in and account routes …` | The new files; the `github-app` token purpose; the callback's no-cookie branch for it | The browser's GitHub link works as before |
+| `M16a(auth): share the account writes …` | Moves code out of `app/(auth)/actions.ts` and `app/(app)/profile/actions.ts` into `lib/auth/sign-in.ts` and `lib/data/users.ts`. Splits `loadViewer` out of `getViewer`. Adds `retryAfterSec` to `AppError` | None: the same code, called from a new place |
+| `M16a(mobile): sign-in and account routes …` | The 9 auth routes; the `github-app` token purpose; the callback's no-cookie branch for it | The browser's GitHub link works as before |
+| `M16b(web): let the DAL and student actions serve the mobile API` | `getViewer()` falls back to the app's bearer token when there is no cookie. `refreshPage()` replaces `refresh()` in the 7 actions the app calls. `listMyOfferings` gets an optional `status` filter. The test helper's `headers()` can carry a token | None: browsers send no bearer token; `refreshPage()` calls `refresh()` outside the mobile API; the filter is off unless given |
+| `M16b–e(mobile): the other 50 routes …` | The 50 routes, `lib/mobile/{shapes,attempt}.ts`, the wrapper's params and redirects, tests | None |
 
-To take the mobile API out, revert the second commit (the routes disappear; nothing on the web uses them). Reverting the first as well returns the web code to its pre-M16 shape.
+To take the mobile API out, revert the two `(mobile)` commits: the routes disappear and nothing on the web uses them. Reverting the `(web)` and `(auth)` commits as well returns the web code to its pre-M16 shape.
 
 ## Decisions (Swagat, 26 Nov 2026)
 
@@ -51,7 +53,13 @@ To take the mobile API out, revert the second commit (the routes disappear; noth
 - **Limits** are the web's own (`login`, `login-ip`, `reset`, `reset-ip`; 09 §4). The app and the page share each counter.
 - **GitHub from the app.** `/me/github/link` seals a 10-minute `github-app` state. The app's browser has no LMS cookie, so `/api/auth/github/callback` takes that state's user (still checked against `sessionVersion`), where a `github` state still needs the browser's session.
 - **Not in M16a:** CORS for the app's web build (Q-64).
-- **Later phases:** the DAL reads call `requireViewer()`, which reads the cookie. M16b decides how a route hands them the token's viewer (Q-65).
+- **M16b–e reuse, not copies (Q-65, decided 26 Nov 2026):**
+  - `getViewer()` reads the app's bearer token when a request has no cookie. Every DAL read and access check then serves the app unchanged.
+  - Every student write is the web's own Server Action, called as a function from the route (`unwrap` maps its `ActionResult`).
+  - `refresh()` throws in a route handler, after the write. The 7 actions the app calls use `refreshPage()` (`lib/action.ts`), which skips it only inside the mobile API (`fromMobileApi`, an `AsyncLocalStorage`).
+  - The wrapper turns `notFound()` into 404 and `requireViewer()`'s redirects into 401 (to sign-in) or 404. Actions that end in `redirect()` (start an attempt, hand in, open a test link) are run with `redirectOf`, then the route reads the id it needs.
+  - So no rule (access, deadlines, limits, marks) is written twice.
+- **Phase counts as built:** M16b 13, M16c 10, M16d 15, M16e 12. With M16a's 9 that makes 59 endpoints in 58 route files; `/assessments/:id/files` serves GET and POST.
 
 ## Tasks
 
@@ -62,7 +70,9 @@ To take the mobile API out, revert the second commit (the routes disappear; noth
 | T3 | The 9 routes of MOB-01–03; `github-app` state and the callback branch | M16a(mobile) |
 | T4 | `tests/integration/mobile-api.test.ts` | M16a(mobile) |
 | T5 | Docs: 01 §4 and §7.16, 02 §4.7, 06 §3, 09 §4 and §9, PROGRESS | M16a(mobile) |
-| T6–T9 | M16b–M16e, each planned here before it starts | — |
+| T6 | `getViewer` token fallback, `refreshPage`, the `status` filter, the test helper | M16b(web) |
+| T7 | M16b–M16e routes, `lib/mobile/shapes.ts` and `attempt.ts`, `tests/integration/mobile-routes.test.ts` | M16b–e(mobile) |
+| T8 | Docs: 01 §7.16, 02 §4.7, 06 §3, 09 §9, this file, PROGRESS | M16b–e(mobile) |
 
 ## Validation checklist (human)
 
@@ -73,3 +83,8 @@ To take the mobile API out, revert the second commit (the routes disappear; noth
 - [ ] Changing the password in the app signs the student out of the website, and the app stays signed in.
 - [ ] "Sign out everywhere" in the app signs out the website too.
 - [ ] Linking GitHub from the app shows GitHub's consent, then the profile shows the login. The website's own link button still works.
+- [ ] Home, My courses, a course's tabs and a lesson match what the website shows the same student. A video plays, and a document opens.
+- [ ] A live class joins from the phone. Raising a hand and answering a poll show on the teacher's screen.
+- [ ] A quiz starts, saves, hands in, and its result appears once published. A proctored test counts the app going to the background as a warning.
+- [ ] Marks, grade sheets, the project board (moving one's own task) and notifications match the website.
+- [ ] On the website, as a student and as a teacher: completing a lesson, answering a poll, moving a task, "Mark all read" and requesting a scorecard still refresh the page as before.
