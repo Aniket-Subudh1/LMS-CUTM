@@ -4486,3 +4486,31 @@ CI's e2e job failed on `0b3f495`. The cause was two tests that predate the web's
 - After it: `6 passed`.
 - The other e2e specs were not run here (they need RustFS and LiveKit). CI passed them on `0b3f495` (25 passed).
 
+
+### 2026-11-29 · M16f · Push to the student app (MOB-08) · Claude Code (approved by Swagat)
+
+Every notice `notify()` writes to the inbox is now also sent to the phones of its recipients who are signed in to the student app.
+
+**Created**
+- `lib/models/device.ts`: the `devices` collection (05 §7.2a). Each phone is tied to the mobile session that registered it (`jti`, `sv`, `expiresAt` with a TTL).
+- `lib/integrations/push.ts` (+ unit test): Expo's push service (06 §4.9). Expo delivers over FCM with the Firebase key held in the app's EAS project, so the LMS holds no Firebase credential.
+- `POST /api/mobile/v1/me/devices` (`app/api/mobile/v1/me/devices/route.ts`) and `registerDevice` in `lib/mobile/session.ts`. `revokeMobileToken` (`/auth/sign-out`) deletes the session's devices.
+- `lib/data/notify.ts`: one `mail/push` job per 500 recipients. `worker/jobs/mail.ts`: `push` keeps the devices whose session is live and queues `pushSend` jobs of 100; `pushSend` sends them and deletes the tokens Expo answers `DeviceNotRegistered`. `lib/schemas/jobs.ts`: `PushJob`, `PushSend`. `lib/queue.ts`: the mail queue's types.
+- `lib/env.ts`, `.env.example`: optional `EXPO_ACCESS_TOKEN`.
+- `tests/integration/push.test.ts`: registering, a phone moving to the student who signs in on it last, delivery, sign-out, sign-out everywhere, and a dead token.
+- Docs: 01 §4 and §7.16 (MOB-08 Build), 02 §8 (mail queue), 05 §2, §7.2a and §8, 06 §3, §4.9 and §6.
+
+**Not done**
+- No push was sent to a real phone. That needs the app's google-services.json and the FCM V1 key on EAS (the app's PROGRESS, M08-S3).
+- Expo's push receipts are not read, so a token that fails only at FCM stays until its session ends (12 h at most).
+- iOS (APNs) is not set up in the app.
+
+**Assumptions**
+- The push is the notice's title, with no body. `href` and `kind` go as data, and the app opens `href`.
+- The `DELETE /me/devices/:pushToken` route in the app's old contract is not built: sign-out deletes the device instead.
+
+**Verification**
+- `npm run lint`: 0 errors. The one warning predates this change.
+- `npm run typecheck`: clean.
+- `npx vitest run --project unit`: 44 files, 690 passed.
+- `npm run test:integration` (local Redis, in-memory MongoDB): 33 files, **417 passed** (412 before, 5 new).

@@ -26,10 +26,15 @@ import type {
   MailSend,
   MediaJob,
   ProctorRetentionJob,
+  PushJob,
+  PushSend,
   TestStatsJob,
 } from '@/lib/schemas/jobs';
 
-type MailQueue = Queue<MailSend | MailJob, void, 'send' | 'fanout'>;
+// MOB-08: the mail queue carries every message that leaves the LMS, push to the student app included.
+export type MailData = MailSend | MailJob | PushJob | PushSend;
+export type MailName = 'send' | 'fanout' | 'push' | 'pushSend';
+type MailQueue = Queue<MailData, void, MailName>;
 type MediaQueue = Queue<MediaJob, void, 'transcodeLesson'>;
 type SyncData = CoursewareListJob | CoursewarePageJob | GithubProjectJob | GithubNightlyJob;
 type SyncName = 'coursewareList' | 'coursewarePage' | 'githubProject' | 'githubNightly';
@@ -83,7 +88,7 @@ export function redis(): Redis {
 }
 
 export function mailQueue(): MailQueue {
-  globalForQueue.mail ??= new Queue<MailSend | MailJob, void, 'send' | 'fanout'>('mail', {
+  globalForQueue.mail ??= new Queue<MailData, void, MailName>('mail', {
     connection: redis(),
     defaultJobOptions: {
       attempts: 5,

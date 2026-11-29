@@ -30,7 +30,7 @@ terms ────────────────────────�
                                              ├─ projects ── projectTasks · commits
                                              ├─ attainments
                                              └─ engagementDaily
-gradeSheets (term × student) · notifications · settings · syncRuns · auditLogs
+gradeSheets (term × student) · notifications · devices (M16f) · settings · syncRuns · auditLogs
 assessments with no offering (standalone tests, M04b) ── submissions · testLinks ── testGrants ── users(candidates) · otps
 questionBank (M04b): courses' banks and staff's own banks ── drawn into submissions.paper
 ```
@@ -451,6 +451,12 @@ Invariants: written only with `$inc` upserts (04 §3 S9).
 `userId` Id · `kind` S (one of the kinds in 06 §9 that exist so far; each milestone adds its own to the enum) · `title` S (≤ 160) · `href` S (app-relative path) · `readAt` D? · `expiresAt` D (createdAt + 90 days).
 Indexes: `{ userId: 1, readAt: 1, createdAt: -1 }` · TTL `{ expiresAt: 1 }`.
 
+### 7.2a `devices` (M16f, MOB-08)
+A phone that receives the student app's push notifications, for the mobile session that registered it.
+`token` S (the Expo push token, ≤ 200, unique) · `userId` Id · `platform` `ios`|`android` · `jti` S (the session's id) · `sv` N (the session's `sessionVersion`) · `expiresAt` D (the session's end) · timestamps.
+Indexes: `{ token: 1 }` unique · `{ userId: 1 }` · `{ jti: 1 }` · TTL `{ expiresAt: 1 }`.
+The app sends it on every start while signed in (an upsert by `token`, so a phone that changes hands moves to the new student). `/auth/sign-out` deletes the session's rows; "Sign out everywhere" and a password change leave them behind the account's `sessionVersion`, so `mail/push` skips them until the TTL removes them.
+
 ### 7.3 `settings`
 `_id` S (the key, e.g. `attainment`) · `value` Mixed · `updatedBy` Id.
 The shape and defaults of every key are Zod schemas in `lib/schemas/settings.ts` (06 §7). A missing document means "defaults".
@@ -475,6 +481,7 @@ Invariants: never updated or deleted by application code. `before`/`after` hold 
 | Guest (candidate) accounts, their grants and attempts | Permanent, like any submission (M04b open question "Guests") | — |
 | Email codes (`otps`) | 10 minutes | TTL index |
 | Notifications | 90 days | TTL index |
+| Push devices (`devices`, M16f) | Until the mobile session ends (12 h), or its sign-out | TTL index; `/auth/sign-out` deletes them |
 | Proctoring webcam snapshots | `snapshotRetentionDays` (90) after `resultsPublishedAt` (A-13; confirm Q-24) | The daily `proctorRetention` job deletes the objects, empties `proctor.snapshots` and sets the test's `snapshotsDeletedAt` (M04b) |
 | Lesson videos/documents | Until the lesson is deleted | Deleted with the lesson |
 | Class and meeting recordings (M03c T5) | Permanent with the session (no deletion yet) | — |

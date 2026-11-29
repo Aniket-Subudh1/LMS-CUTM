@@ -6,6 +6,7 @@ import { db } from '@/lib/db';
 import { env } from '@/lib/env';
 import { log } from '@/lib/log';
 import { Batch } from '@/lib/models/batch';
+import { Device } from '@/lib/models/device';
 import { Program } from '@/lib/models/program';
 import { User } from '@/lib/models/user';
 import { redis } from '@/lib/queue';
@@ -100,4 +101,27 @@ export async function readMobileToken(header: string): Promise<{ viewer: Viewer;
 export async function revokeMobileToken(token: MobileToken): Promise<void> {
   const leftMs = token.exp - Date.now();
   if (leftMs > 0) await redis().set(revokedKey(token.jti), '1', 'PX', leftMs);
+  // MOB-08: a signed-out phone gets no more notifications.
+  await Device.deleteMany({ jti: token.jti });
+}
+
+// MOB-08: this phone's push token, for this session. The app sends it on every start while signed in, so a phone that
+// changes hands, signs in again or gets a new token is brought up to date; the row ends with the session.
+export async function registerDevice(
+  token: MobileToken,
+  device: { pushToken: string; platform: 'ios' | 'android' },
+): Promise<void> {
+  await Device.updateOne(
+    { token: device.pushToken },
+    {
+      $set: {
+        userId: token.uid,
+        platform: device.platform,
+        jti: token.jti,
+        sv: token.sv,
+        expiresAt: new Date(token.exp),
+      },
+    },
+    { upsert: true },
+  );
 }

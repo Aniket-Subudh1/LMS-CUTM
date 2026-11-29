@@ -7,15 +7,17 @@ import { coursePlanEmail, invitationEmail, meetingEmail } from '@/lib/domain/ema
 import { meetingIcs } from '@/lib/domain/ics';
 import { env } from '@/lib/env';
 import { sendMail } from '@/lib/integrations/mail';
+import { PUSH_BATCH, sendPush } from '@/lib/integrations/push';
 import { log } from '@/lib/log';
 import { Course } from '@/lib/models/course';
+import { Device } from '@/lib/models/device';
 import { Enrollment } from '@/lib/models/enrollment';
 import { LiveSession } from '@/lib/models/live-session';
 import { Offering } from '@/lib/models/offering';
 import { Program } from '@/lib/models/program';
 import { User } from '@/lib/models/user';
-import { mailQueue } from '@/lib/queue';
-import { MailJob, MailSend } from '@/lib/schemas/jobs';
+import { mailQueue, type MailData, type MailName } from '@/lib/queue';
+import { MailJob, MailSend, PushJob, PushSend } from '@/lib/schemas/jobs';
 import { OUTCOME_CODES } from '@/lib/schemas/structure';
 import { BRAND } from '@/lib/schemas/common';
 
@@ -192,16 +194,44 @@ async function meetingInvites(job: Extract<MailJob, { kind: 'meetingInvites' }>)
   );
 }
 
-async function run(job: Job<MailSend | MailJob, void, 'send' | 'fanout'>): Promise<void> {
+// MOB-08: the phones of the recipients still signed in to the student app (their session's version is the account's),
+// in requests of 100. The job ids make a retry of this job add nothing.
+async function push(jobId: string, { userIds, notice }: PushJob): Promise<void> {
+  const [devices, users] = await Promise.all([
+    Device.find({ userId: { $in: userIds }, expiresAt: { $gt: new Date() } }, { token: 1, userId: 1, sv: 1 }).lean(),
+    User.find({ _id: { $in: userIds } }, { sessionVersion: 1 }).lean(),
+  ]);
+  const version = new Map(users.map((u) => [String(u._id), u.sessionVersion]));
+  const tokens = devices.filter((d) => version.get(String(d.userId)) === d.sv).map((d) => d.token);
+  const sends = [];
+  for (let start = 0; start < tokens.length; start += PUSH_BATCH) {
+    sends.push({
+      name: 'pushSend' as const,
+      data: { tokens: tokens.slice(start, start + PUSH_BATCH), notice },
+      opts: { jobId: `push-${jobId}-${start / PUSH_BATCH}` },
+    });
+  }
+  await mailQueue().addBulk(sends);
+}
+
+async function pushSend({ tokens, notice }: PushSend): Promise<void> {
+  const { title, href, kind } = notice;
+  const { gone } = await sendPush(tokens.map((to) => ({ to, title, data: { href, kind } })));
+  if (gone.length > 0) await Device.deleteMany({ token: { $in: gone } });
+}
+
+async function run(job: Job<MailData, void, MailName>): Promise<void> {
   if (job.name === 'send') return sendMail(MailSend.parse(job.data));
+  if (job.name === 'push') return push(job.id ?? String(job.timestamp), PushJob.parse(job.data));
+  if (job.name === 'pushSend') return pushSend(PushSend.parse(job.data));
   const mail = MailJob.parse(job.data);
   if (mail.kind === 'invitation') return invite(mail.userIds);
   if (mail.kind === 'meetingInvites') return meetingInvites(mail);
   return coursePlanPublished(mail.offeringId, mail.version);
 }
 
-export function startMailWorker(redisUrl: string): Worker<MailSend | MailJob, void, 'send' | 'fanout'> {
-  const worker = new Worker<MailSend | MailJob, void, 'send' | 'fanout'>('mail', run, {
+export function startMailWorker(redisUrl: string): Worker<MailData, void, MailName> {
+  const worker = new Worker<MailData, void, MailName>('mail', run, {
     connection: new Redis(redisUrl, { maxRetriesPerRequest: null }),
     concurrency: 10,
   });

@@ -43,6 +43,9 @@ const Env = z.object({
   GITHUB_CLIENT_ID: z.string().min(1).optional(),
   GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
   GITHUB_WEBHOOK_SECRET: z.string().min(1).optional(),
+  // MOB-08: an Expo access token, only when "Enhanced push security" is on for the app's Expo project. Push works
+  // without it otherwise.
+  EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
 

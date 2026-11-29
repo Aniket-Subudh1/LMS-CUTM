@@ -32,6 +32,20 @@ export const MailJob = z.discriminatedUnion('kind', [
 ]);
 export type MailJob = z.infer<typeof MailJob>;
 
+// `mail/push` (MOB-08): an inbox notice also sent to the phones of its recipients who use the student app. Producers
+// chunk `userIds` to at most 500.
+const PushNotice = z.object({
+  kind: z.string().min(1),
+  title: z.string().min(1).max(160),
+  href: z.string().min(1).max(240),
+});
+export const PushJob = z.object({ userIds: z.array(objectId).min(1).max(500), notice: PushNotice });
+export type PushJob = z.infer<typeof PushJob>;
+
+// `mail/pushSend`: one request to the push service, so a retry repeats only its own 100 phones.
+export const PushSend = z.object({ tokens: z.array(z.string().min(1).max(200)).min(1).max(100), notice: PushNotice });
+export type PushSend = z.infer<typeof PushSend>;
+
 // `media/transcodeLesson` (06 §6, M02 T8b): the 480p data-saver copy of a lecture video.
 // `fileKey` is the file the job was queued for: a video replaced meanwhile keeps its own frame and copy (06 §6).
 export const MediaJob = z.object({ lessonId: objectId, fileKey: z.string().min(1).max(500) });
